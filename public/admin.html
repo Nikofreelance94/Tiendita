@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de Administración — Tiendita</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header class="admin-header">
+      <div class="container admin-header__inner">
+        <div class="admin-header__left">
+          <a href="/admin" class="brand-mark">
+            <span class="brand-mark__badge">T</span>
+            <span>Tiendita</span>
+          </a>
+
+          <div id="store-switcher-wrap" class="store-switcher hidden">
+            <label for="store-selector" class="sr-only">Seleccionar tienda</label>
+            <select id="store-selector" class="select"></select>
+            <button type="button" id="btn-new-store" class="btn btn--secondary btn--sm">
+              + Nueva tienda
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-header__right">
+          <a id="btn-view-store" href="#" target="_blank" rel="noopener" class="btn btn--ghost btn--sm hidden">
+            Ver tienda ↗
+          </a>
+          <a id="btn-superadmin" href="/superadmin" class="btn btn--ghost btn--sm hidden">
+            Superadmin
+          </a>
+          <span id="user-email-badge" class="field__hint"></span>
+          <button type="button" id="btn-logout" class="btn btn--secondary btn--sm">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div class="container">
+        <!-- Estado inicial de carga -->
+        <section id="view-loading" class="card" style="text-align: center; padding: 48px 20px;">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="field__hint" style="margin-top: 12px;">Cargando tu espacio de trabajo...</p>
+        </section>
+
+        <!-- Vista Onboarding / Crear nueva tienda -->
+        <section id="view-onboarding" class="hidden" aria-labelledby="onboarding-title">
+          <div class="card" style="max-width: 680px; margin-inline: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: 12px;">
+              <div>
+                <h1 id="onboarding-title" class="section-title">Crea tu primera Tiendita</h1>
+                <p id="onboarding-subtitle" class="section-desc">
+                  Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo y
+                  paleta de colores.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="btn-cancel-new-store"
+                class="btn btn--ghost btn--sm hidden"
+              >
+                Cancelar
+              </button>
+            </div>
+
+            <div id="onboarding-error" class="alert alert--error hidden" style="margin-bottom: 16px;"></div>
+
+            <form id="form-create-store" class="stack" novalidate>
+              <div class="field">
+                <label for="create-name" class="field__label">Nombre de tu tienda</label>
+                <input
+                  id="create-name"
+                  name="name"
+                  type="text"
+                  class="input"
+                  placeholder="Ej. Repostería Dulce Canela"
+                  maxlength="80"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="create-slug" class="field__label">Enlace de tu catálogo (slug)</label>
+                <div class="input-group">
+                  <span class="input-group__prefix" id="create-origin-prefix">/</span>
+                  <input
+                    id="create-slug"
+                    name="slug"
+                    type="text"
+                    class="input"
+                    placeholder="dulce-canela"
+                    maxlength="48"
+                    required
+                  />
+                </div>
+                <div class="url-preview">
+                  <span>Tu enlace será:</span>
+                  <strong id="create-url-preview">...</strong>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="create-whatsapp" class="field__label">WhatsApp de pedidos (Colombia)</label>
+                <div class="input-group">
+                  <span class="input-group__prefix">🇨🇴 +57</span>
+                  <input
+                    id="create-whatsapp"
+                    name="whatsapp_number"
+                    type="tel"
+                    inputmode="numeric"
+                    class="input"
+                    placeholder="3001234567"
+                    maxlength="12"
+                    required
+                  />
+                </div>
+                <p class="field__hint">Ingresa los 10 dígitos de tu celular en Colombia.</p>
+              </div>
+
+              <div class="field">
+                <label for="create-banner" class="field__label">Texto del banner informativo</label>
+                <input
+                  id="create-banner"
+                  name="banner_text"
+                  type="text"
+                  class="input"
+                  placeholder="Ej. Envíos el mismo día en Medellín · Pedidos hasta las 5:00 p. m."
+                  maxlength="160"
+                />
+                <p class="field__hint">Aparece en la franja superior de tu catálogo público.</p>
+              </div>
+
+              <div class="field">
+                <span class="field__label">Medios de pago aceptados</span>
+                <div id="create-payments-chips" class="chips-list"></div>
+                <div class="inline-add">
+                  <input
+                    id="create-payment-input"
+                    type="text"
+                    class="input"
+                    placeholder="Agregar medio (ej. Bancolombia, Bre-B...)"
+                    maxlength="50"
+                  />
+                  <button type="button" id="create-payment-add" class="btn btn--secondary btn--sm">
+                    Agregar
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" id="btn-submit-create-store" class="btn btn--primary btn--full">
+                Crear tienda y pasar a Identidad Visual →
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Vista Dashboard de tienda seleccionada -->
+        <section id="view-dashboard" class="hidden">
+          <div class="admin-tabs" role="tablist" aria-label="Secciones de tu tienda">
+            <button type="button" class="admin-tab is-active" data-section="identity" role="tab" aria-selected="true">
+              🎨 Identidad Visual
+            </button>
+            <button type="button" class="admin-tab" data-section="settings" role="tab" aria-selected="false">
+              ⚙️ Datos de la tienda
+            </button>
+          </div>
+
+          <!-- Sección 1: Identidad Visual -->
+          <div id="section-identity" class="studio-grid">
+            <div class="stack">
+              <!-- 1. Logo y limpieza BFS -->
+              <article class="card">
+                <h2 class="section-title">1. Logo de tu marca</h2>
+                <p class="section-desc">
+                  Limpiamos el fondo automáticamente desde el navegador, comprimimos a WebP (máx.
+                  150 KB) y extraemos tu paleta de colores.
+                </p>
+
+                <label class="logo-dropzone" id="logo-dropzone">
+                  <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp" />
+                  <strong>Toca para subir tu logo</strong>
+                  <p class="field__hint" style="margin-top: 4px;">
+                    PNG, JPG o WebP · Se procesa al instante en tu dispositivo
+                  </p>
+                </label>
+
+                <div id="logo-workspace" class="logo-workspace hidden">
+                  <div class="checkerboard">
+                    <img id="logo-processed-img" alt="Vista previa del logo procesado" />
+                  </div>
+
+                  <div class="logo-controls">
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                      <span id="logo-size-badge" class="meta-pill">WebP listo</span>
+                      <button type="button" id="btn-remove-logo" class="btn btn--ghost btn--sm">
+                        Quitar logo
+                      </button>
+                    </div>
+
+                    <div id="bg-removal-controls" class="stack" style="gap: 10px;">
+                      <label class="switch-row">
+                        <span>Quitar fondo automáticamente</span>
+                        <input type="checkbox" id="toggle-remove-bg" checked />
+                      </label>
+
+                      <div class="range-row">
+                        <div class="range-row__top">
+                          <label for="bg-tolerance">Tolerancia de limpieza (BFS)</label>
+                          <strong id="bg-tolerance-value">32</strong>
+                        </div>
+                        <input
+                          type="range"
+                          id="bg-tolerance"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value="32"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 2. Paleta de 3 colores -->
+              <article class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                  <div>
+                    <h2 class="section-title">2. Paleta de colores</h2>
+                    <p class="section-desc" style="margin-bottom: 0;">
+                      Extraídos automáticamente de tu logo y 100% editables.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-reextract-colors"
+                    class="btn btn--secondary btn--sm hidden"
+                  >
+                    Re-extraer del logo
+                  </button>
+                </div>
+
+                <div class="palette-grid">
+                  <label class="color-card">
+                    <span class="color-card__label">Primario</span>
+                    <div class="color-card__picker">
+                      <input type="color" id="color-primary" value="#2D5A3D" />
+                      <span class="color-card__hex" id="hex-primary">#2D5A3D</span>
+                    </div>
+                  </label>
+
+                  <label class="color-card">
+                    <span class="color-card__label">Secundario</span>
+                    <div class="color-card__picker">
+                      <input type="color" id="color-secondary" value="#F4EFE6" />
+                      <span class="color-card__hex" id="hex-secondary">#F4EFE6</span>
+                    </div>
+                  </label>
+
+                  <label class="color-card">
+                    <span class="color-card__label">Acento</span>
+                    <div class="color-card__picker">
+                      <input type="color" id="color-accent" value="#D97742" />
+                      <span class="color-card__hex" id="hex-accent">#D97742</span>
+                    </div>
+                  </label>
+                </div>
+              </article>
+
+              <!-- 3. Selector de 4 arquetipos -->
+              <article class="card">
+                <h2 class="section-title">3. Arquetipo visual</h2>
+                <p class="section-desc">
+                  Define el par tipográfico, bordes, sombras y estilo de botones de tu catálogo.
+                </p>
+
+                <div class="archetype-grid" id="archetype-selector" role="radiogroup" aria-label="Arquetipos visuales">
+                  <button type="button" class="archetype-card is-selected" data-archetype="artesanal" role="radio" aria-checked="true">
+                    <span class="archetype-card__name">Orgánico / Artesanal</span>
+                    <span class="archetype-card__sub">Fraunces + Plus Jakarta · Cálido y cercano</span>
+                  </button>
+                  <button type="button" class="archetype-card" data-archetype="minimal" role="radio" aria-checked="false">
+                    <span class="archetype-card__name">Moderno / Minimal</span>
+                    <span class="archetype-card__sub">Space Grotesk + Inter · Limpio y geométrico</span>
+                  </button>
+                  <button type="button" class="archetype-card" data-archetype="vibrante" role="radio" aria-checked="false">
+                    <span class="archetype-card__name">Vibrante / Urbano</span>
+                    <span class="archetype-card__sub">Syne + DM Sans · Alto contraste y energía</span>
+                  </button>
+                  <button type="button" class="archetype-card" data-archetype="pastel" role="radio" aria-checked="false">
+                    <span class="archetype-card__name">Repostería / Pastel</span>
+                    <span class="archetype-card__sub">Playfair + Quicksand · Suave y encantador</span>
+                  </button>
+                </div>
+              </article>
+
+              <button type="button" id="btn-save-identity" class="btn btn--primary btn--full">
+                Guardar identidad
+              </button>
+            </div>
+
+            <!-- Columna derecha: Vista previa en vivo -->
+            <aside class="preview-sticky" aria-label="Vista previa en vivo del catálogo">
+              <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                  <strong style="font-size: 0.95rem;">Vista previa en vivo</strong>
+                  <span id="preview-archetype-tag" class="meta-pill">Orgánico / Artesanal</span>
+                </div>
+
+                <div id="live-preview-shell" class="live-preview-shell" data-archetype="artesanal">
+                  <div id="preview-banner" class="preview-banner">
+                    Envíos en toda la ciudad · Pedidos directos por WhatsApp
+                  </div>
+
+                  <div class="preview-header">
+                    <div class="preview-logo-wrap">
+                      <img id="preview-logo-img" class="hidden" alt="Logo en vista previa" />
+                      <span id="preview-monogram" class="preview-monogram">T</span>
+                    </div>
+                    <h3 id="preview-store-name" class="preview-store-name">Mi Tiendita</h3>
+                    <div id="preview-payments" class="preview-store-meta"></div>
+                  </div>
+
+                  <div class="preview-catalog">
+                    <div class="preview-products">
+                      <div class="preview-product">
+                        <div class="preview-product__img" aria-hidden="true">🛍️</div>
+                        <p class="preview-product__name">Producto destacado</p>
+                        <p class="preview-product__price">$24.000</p>
+                      </div>
+                      <div class="preview-product">
+                        <div class="preview-product__img" aria-hidden="true">✨</div>
+                        <p class="preview-product__name">Combo especial</p>
+                        <p class="preview-product__price">$38.000</p>
+                      </div>
+                    </div>
+                    <button type="button" class="preview-cta">
+                      Pedir por WhatsApp · $62.000
+                    </button>
+                  </div>
+
+                  <div class="preview-footer">
+                    Creado con Tiendita · Desarrollado por Nikofreelance
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Sección 2: Datos generales de la tienda -->
+          <div id="section-settings" class="hidden">
+            <div class="card" style="max-width: 680px;">
+              <h2 class="section-title">Datos generales de tu tienda</h2>
+              <p class="section-desc">
+                Actualiza el nombre, enlace, número de WhatsApp, banner o medios de pago.
+              </p>
+
+              <div id="settings-error" class="alert alert--error hidden" style="margin-bottom: 16px;"></div>
+
+              <form id="form-edit-store" class="stack" novalidate>
+                <div class="field">
+                  <label for="edit-name" class="field__label">Nombre de la tienda</label>
+                  <input id="edit-name" type="text" class="input" maxlength="80" required />
+                </div>
+
+                <div class="field">
+                  <label for="edit-slug" class="field__label">Enlace (slug)</label>
+                  <div class="input-group">
+                    <span class="input-group__prefix" id="edit-origin-prefix">/</span>
+                    <input id="edit-slug" type="text" class="input" maxlength="48" required />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-whatsapp" class="field__label">WhatsApp de pedidos (Colombia)</label>
+                  <div class="input-group">
+                    <span class="input-group__prefix">🇨🇴 +57</span>
+                    <input
+                      id="edit-whatsapp"
+                      type="tel"
+                      inputmode="numeric"
+                      class="input"
+                      maxlength="12"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-banner" class="field__label">Texto del banner informativo</label>
+                  <input id="edit-banner" type="text" class="input" maxlength="160" />
+                </div>
+
+                <div class="field">
+                  <span class="field__label">Medios de pago aceptados</span>
+                  <div id="edit-payments-chips" class="chips-list"></div>
+                  <div class="inline-add">
+                    <input
+                      id="edit-payment-input"
+                      type="text"
+                      class="input"
+                      placeholder="Agregar medio de pago..."
+                      maxlength="50"
+                    />
+                    <button type="button" id="edit-payment-add" class="btn btn--secondary btn--sm">
+                      Agregar
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" id="btn-save-settings" class="btn btn--primary">
+                  Guardar configuración
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/js/admin.js"></script>
+  </body>
+</html>

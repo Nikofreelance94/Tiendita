@@ -1,0 +1,466 @@
+import { createBrandStudio } from './brandOnboarding.js';
+
+const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
+
+// Referencias de header y vistas
+const viewLoading = document.getElementById('view-loading');
+const viewOnboarding = document.getElementById('view-onboarding');
+const viewDashboard = document.getElementById('view-dashboard');
+
+const storeSwitcherWrap = document.getElementById('store-switcher-wrap');
+const storeSelector = document.getElementById('store-selector');
+const btnNewStore = document.getElementById('btn-new-store');
+const btnCancelNewStore = document.getElementById('btn-cancel-new-store');
+const btnViewStore = document.getElementById('btn-view-store');
+const btnSuperadmin = document.getElementById('btn-superadmin');
+const userEmailBadge = document.getElementById('user-email-badge');
+const btnLogout = document.getElementById('btn-logout');
+
+// Onboarding / Crear tienda
+const onboardingTitle = document.getElementById('onboarding-title');
+const onboardingSubtitle = document.getElementById('onboarding-subtitle');
+const onboardingError = document.getElementById('onboarding-error');
+const formCreateStore = document.getElementById('form-create-store');
+const createNameInput = document.getElementById('create-name');
+const createSlugInput = document.getElementById('create-slug');
+const createOriginPrefix = document.getElementById('create-origin-prefix');
+const createUrlPreview = document.getElementById('create-url-preview');
+const createWhatsappInput = document.getElementById('create-whatsapp');
+const createBannerInput = document.getElementById('create-banner');
+const createPaymentsChips = document.getElementById('create-payments-chips');
+const createPaymentInput = document.getElementById('create-payment-input');
+const createPaymentAddBtn = document.getElementById('create-payment-add');
+const btnSubmitCreateStore = document.getElementById('btn-submit-create-store');
+
+// Sub-secciones del dashboard
+const adminTabButtons = Array.from(document.querySelectorAll('.admin-tab'));
+const sectionIdentity = document.getElementById('section-identity');
+const sectionSettings = document.getElementById('section-settings');
+
+// Formulario de edición de tienda
+const settingsError = document.getElementById('settings-error');
+const formEditStore = document.getElementById('form-edit-store');
+const editNameInput = document.getElementById('edit-name');
+const editSlugInput = document.getElementById('edit-slug');
+const editOriginPrefix = document.getElementById('edit-origin-prefix');
+const editWhatsappInput = document.getElementById('edit-whatsapp');
+const editBannerInput = document.getElementById('edit-banner');
+const editPaymentsChips = document.getElementById('edit-payments-chips');
+const editPaymentInput = document.getElementById('edit-payment-input');
+const editPaymentAddBtn = document.getElementById('edit-payment-add');
+const btnSaveSettings = document.getElementById('btn-save-settings');
+
+const toastEl = document.getElementById('toast');
+
+let stores = [];
+let activeStoreId = null;
+let createSlugTouched = false;
+let createPayments = [...DEFAULT_PAYMENTS];
+let editPayments = [...DEFAULT_PAYMENTS];
+let toastTimer = null;
+
+function showToast(message, type = 'success') {
+  toastEl.textContent = message;
+  toastEl.className = `toast toast--${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.add('hidden');
+  }, 3400);
+}
+
+function normalizeSlugClient(raw) {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-{2,}/g, '-');
+}
+
+function renderChips(container, list, onRemove) {
+  container.innerHTML = '';
+  for (let i = 0; i < list.length; i += 1) {
+    const label = list[i];
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+
+    const textNode = document.createElement('span');
+    textNode.textContent = label;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'chip__remove';
+    removeBtn.setAttribute('aria-label', `Quitar ${label}`);
+    removeBtn.textContent = '×';
+    removeBtn.addEventListener('click', () => onRemove(i));
+
+    chip.append(textNode, removeBtn);
+    container.appendChild(chip);
+  }
+}
+
+function updateOriginLabels() {
+  const hostDisplay = `${window.location.host}/`;
+  createOriginPrefix.textContent = hostDisplay;
+  editOriginPrefix.textContent = hostDisplay;
+}
+
+function updateCreateUrlPreview() {
+  const slug = normalizeSlugClient(createSlugInput.value) || 'tu-tienda';
+  createUrlPreview.textContent = `${window.location.origin}/${slug}`;
+}
+
+function getActiveStore() {
+  return stores.find((s) => s.id === activeStoreId) || null;
+}
+
+const brandStudio = createBrandStudio({
+  showToast,
+  onStoreUpdated(updated) {
+    stores = stores.map((s) => (s.id === updated.id ? updated : s));
+    renderStoreSelector();
+    syncHeaderStoreLink();
+  },
+});
+
+function syncHeaderStoreLink() {
+  const active = getActiveStore();
+  if (active) {
+    btnViewStore.href = `/${active.slug}`;
+    btnViewStore.classList.remove('hidden');
+  } else {
+    btnViewStore.classList.add('hidden');
+  }
+}
+
+function renderStoreSelector() {
+  storeSelector.innerHTML = '';
+  for (const store of stores) {
+    const opt = document.createElement('option');
+    opt.value = store.id;
+    opt.textContent = `${store.name} (/${store.slug})`;
+    if (store.id === activeStoreId) opt.selected = true;
+    storeSelector.appendChild(opt);
+  }
+  storeSwitcherWrap.classList.toggle('hidden', stores.length === 0);
+}
+
+function populateSettingsForm(store) {
+  settingsError.classList.add('hidden');
+  editNameInput.value = store.name || '';
+  editSlugInput.value = store.slug || '';
+  editWhatsappInput.value = store.whatsapp_number || '';
+  editBannerInput.value = store.banner_text || '';
+  editPayments = Array.isArray(store.payment_methods) && store.payment_methods.length > 0
+    ? [...store.payment_methods]
+    : [...DEFAULT_PAYMENTS];
+  renderEditPayments();
+}
+
+function renderCreatePayments() {
+  renderChips(createPaymentsChips, createPayments, (idx) => {
+    createPayments.splice(idx, 1);
+    renderCreatePayments();
+  });
+}
+
+function renderEditPayments() {
+  renderChips(editPaymentsChips, editPayments, (idx) => {
+    editPayments.splice(idx, 1);
+    renderEditPayments();
+  });
+}
+
+function selectStore(storeId) {
+  activeStoreId = storeId;
+  const store = getActiveStore();
+  if (!store) return;
+
+  try {
+    localStorage.setItem('tiendita_active_store', store.id);
+  } catch {
+    // Ignorar si storage está bloqueado
+  }
+
+  renderStoreSelector();
+  syncHeaderStoreLink();
+  populateSettingsForm(store);
+  brandStudio.loadStore(store);
+
+  viewLoading.classList.add('hidden');
+  viewOnboarding.classList.add('hidden');
+  viewDashboard.classList.remove('hidden');
+}
+
+function showOnboardingView({ isAdditional = false } = {}) {
+  onboardingError.classList.add('hidden');
+  formCreateStore.reset();
+  createSlugTouched = false;
+  createPayments = [...DEFAULT_PAYMENTS];
+  renderCreatePayments();
+  updateCreateUrlPreview();
+
+  if (isAdditional) {
+    onboardingTitle.textContent = 'Crear una nueva tienda';
+    onboardingSubtitle.textContent =
+      'Administra varias marcas desde una misma cuenta de Tiendita.';
+    btnCancelNewStore.classList.remove('hidden');
+  } else {
+    onboardingTitle.textContent = 'Crea tu primera Tiendita';
+    onboardingSubtitle.textContent =
+      'Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo y paleta de colores.';
+    btnCancelNewStore.classList.add('hidden');
+  }
+
+  viewLoading.classList.add('hidden');
+  viewDashboard.classList.add('hidden');
+  viewOnboarding.classList.remove('hidden');
+  createNameInput.focus();
+}
+
+// Eventos de navegación interna del Dashboard
+for (const tabBtn of adminTabButtons) {
+  tabBtn.addEventListener('click', () => {
+    const target = tabBtn.dataset.section;
+    for (const btn of adminTabButtons) {
+      const active = btn === tabBtn;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    }
+    sectionIdentity.classList.toggle('hidden', target !== 'identity');
+    sectionSettings.classList.toggle('hidden', target !== 'settings');
+  });
+}
+
+// Eventos del selector multi-tienda
+storeSelector.addEventListener('change', (e) => {
+  selectStore(e.target.value);
+});
+
+btnNewStore.addEventListener('click', () => {
+  showOnboardingView({ isAdditional: true });
+});
+
+btnCancelNewStore.addEventListener('click', () => {
+  if (stores.length > 0) {
+    selectStore(activeStoreId || stores[0].id);
+  }
+});
+
+// Auto-generación del slug mientras se escribe el nombre
+createNameInput.addEventListener('input', () => {
+  if (!createSlugTouched) {
+    createSlugInput.value = normalizeSlugClient(createNameInput.value);
+    updateCreateUrlPreview();
+  }
+});
+
+createSlugInput.addEventListener('input', () => {
+  createSlugTouched = true;
+  updateCreateUrlPreview();
+});
+
+createSlugInput.addEventListener('blur', () => {
+  createSlugInput.value = normalizeSlugClient(createSlugInput.value);
+  updateCreateUrlPreview();
+});
+
+// Agregar medios de pago (Onboarding)
+function addPaymentToList(inputEl, list, renderFn) {
+  const val = inputEl.value.trim().slice(0, 50);
+  if (!val) return;
+  if (list.some((item) => item.toLowerCase() === val.toLowerCase())) {
+    inputEl.value = '';
+    return;
+  }
+  if (list.length >= 10) {
+    showToast('Puedes agregar máximo 10 medios de pago.', 'error');
+    return;
+  }
+  list.push(val);
+  inputEl.value = '';
+  renderFn();
+}
+
+createPaymentAddBtn.addEventListener('click', () =>
+  addPaymentToList(createPaymentInput, createPayments, renderCreatePayments)
+);
+createPaymentInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addPaymentToList(createPaymentInput, createPayments, renderCreatePayments);
+  }
+});
+
+editPaymentAddBtn.addEventListener('click', () =>
+  addPaymentToList(editPaymentInput, editPayments, renderEditPayments)
+);
+editPaymentInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addPaymentToList(editPaymentInput, editPayments, renderEditPayments);
+  }
+});
+
+// Crear tienda (POST /api/stores)
+formCreateStore.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  onboardingError.classList.add('hidden');
+
+  const payload = {
+    name: createNameInput.value.trim(),
+    slug: normalizeSlugClient(createSlugInput.value || createNameInput.value),
+    whatsapp_number: createWhatsappInput.value.trim(),
+    banner_text: createBannerInput.value.trim(),
+    payment_methods: createPayments,
+  };
+
+  if (payload.payment_methods.length === 0) {
+    onboardingError.textContent = 'Agrega al menos un medio de pago.';
+    onboardingError.classList.remove('hidden');
+    return;
+  }
+
+  btnSubmitCreateStore.disabled = true;
+  const prevLabel = btnSubmitCreateStore.textContent;
+  btnSubmitCreateStore.textContent = 'Creando tienda...';
+
+  try {
+    const res = await fetch('/api/stores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      onboardingError.textContent = data.error || 'No se pudo crear la tienda.';
+      onboardingError.classList.remove('hidden');
+      return;
+    }
+
+    stores.push(data.store);
+    selectStore(data.store.id);
+    showToast('¡Tienda creada! Ahora personaliza tu identidad visual.', 'success');
+  } catch {
+    onboardingError.textContent = 'Error de conexión al crear la tienda.';
+    onboardingError.classList.remove('hidden');
+  } finally {
+    btnSubmitCreateStore.disabled = false;
+    btnSubmitCreateStore.textContent = prevLabel;
+  }
+});
+
+// Guardar cambios de configuración (PUT /api/stores)
+formEditStore.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  settingsError.classList.add('hidden');
+
+  const active = getActiveStore();
+  if (!active) return;
+
+  if (editPayments.length === 0) {
+    settingsError.textContent = 'Debes mantener al menos un medio de pago.';
+    settingsError.classList.remove('hidden');
+    return;
+  }
+
+  btnSaveSettings.disabled = true;
+  const prevLabel = btnSaveSettings.textContent;
+  btnSaveSettings.textContent = 'Guardando...';
+
+  try {
+    const res = await fetch('/api/stores', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        id: active.id,
+        name: editNameInput.value.trim(),
+        slug: normalizeSlugClient(editSlugInput.value),
+        whatsapp_number: editWhatsappInput.value.trim(),
+        banner_text: editBannerInput.value.trim(),
+        payment_methods: editPayments,
+      }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      settingsError.textContent = data.error || 'No se pudieron guardar los cambios.';
+      settingsError.classList.remove('hidden');
+      return;
+    }
+
+    stores = stores.map((s) => (s.id === data.store.id ? data.store : s));
+    renderStoreSelector();
+    syncHeaderStoreLink();
+    populateSettingsForm(data.store);
+    brandStudio.refreshStoreMeta(data.store);
+    showToast('Configuración actualizada.', 'success');
+  } catch {
+    settingsError.textContent = 'Error de conexión al guardar cambios.';
+    settingsError.classList.remove('hidden');
+  } finally {
+    btnSaveSettings.disabled = false;
+    btnSaveSettings.textContent = prevLabel;
+  }
+});
+
+// Cerrar sesión
+btnLogout.addEventListener('click', async () => {
+  btnLogout.disabled = true;
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } finally {
+    window.location.replace('/login');
+  }
+});
+
+// Inicialización principal
+async function bootstrap() {
+  updateOriginLabels();
+  renderCreatePayments();
+
+  try {
+    const meRes = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (!meRes.ok) {
+      window.location.replace('/login');
+      return;
+    }
+
+    const { user } = await meRes.json();
+    userEmailBadge.textContent = user.email;
+    if (user.role === 'super_admin') {
+      btnSuperadmin.classList.remove('hidden');
+    }
+
+    const storesRes = await fetch('/api/stores', { credentials: 'same-origin' });
+    if (!storesRes.ok) {
+      throw new Error('No se pudieron cargar tus tiendas.');
+    }
+
+    const storesData = await storesRes.json();
+    stores = Array.isArray(storesData.stores) ? storesData.stores : [];
+
+    if (stores.length === 0) {
+      showOnboardingView({ isAdditional: false });
+      return;
+    }
+
+    let savedId = null;
+    try {
+      savedId = localStorage.getItem('tiendita_active_store');
+    } catch {
+      savedId = null;
+    }
+    const initial = stores.find((s) => s.id === savedId) || stores[0];
+    selectStore(initial.id);
+  } catch (err) {
+    viewLoading.innerHTML = `<div class="alert alert--error">${err.message || 'Error al iniciar el panel.'}</div>`;
+  }
+}
+
+bootstrap();

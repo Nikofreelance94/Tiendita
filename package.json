@@ -1,0 +1,16 @@
+{
+  "name": "tiendita",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Catálogos web mobile-first con pedidos por WhatsApp para emprendedores en Colombia.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "@vercel/blob": "^2.9.0",
+    "jose": "^5.9.6",
+    "resend": "^4.0.1"
+  }
+}

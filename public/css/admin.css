@@ -1,0 +1,594 @@
+/* Tiendita — Panel de Administración e Identidad Visual (Mobile-first) */
+
+.admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+}
+
+.admin-header__left,
+.admin-header__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.store-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.store-switcher .select {
+  min-width: 170px;
+  max-width: 240px;
+  padding-block: 8px;
+  min-height: 38px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.admin-main {
+  flex: 1;
+  padding: 20px 0 56px;
+}
+
+.admin-banner-status {
+  margin-bottom: 18px;
+}
+
+/* Barra de sub-navegación del admin */
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 20px;
+}
+
+.admin-tab {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  border-radius: var(--radius-pill);
+  padding: 9px 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.admin-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* Layout principal del módulo de Identidad */
+.studio-grid {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .studio-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+  }
+  .preview-sticky {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.stack {
+  display: grid;
+  gap: 18px;
+}
+
+.section-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.section-desc {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+/* Chips de medios de pago */
+.chips-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.chip__remove {
+  border: none;
+  background: none;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.chip__remove:hover {
+  color: var(--danger);
+}
+
+.inline-add {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-add .input {
+  flex: 1;
+}
+
+/* URL Preview */
+.url-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 6px 10px;
+  border-radius: 8px;
+  word-break: break-all;
+}
+
+/* Zona de carga y limpieza de logo */
+.logo-dropzone {
+  position: relative;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: center;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.logo-dropzone:hover,
+.logo-dropzone.is-dragover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.logo-dropzone input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.logo-workspace {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+@media (min-width: 560px) {
+  .logo-workspace {
+    grid-template-columns: 140px 1fr;
+    align-items: center;
+  }
+}
+
+.checkerboard {
+  width: 140px;
+  height: 140px;
+  margin-inline: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #e7e5e4 25%, transparent 25%),
+    linear-gradient(-45deg, #e7e5e4 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e7e5e4 75%),
+    linear-gradient(-45deg, transparent 75%, #e7e5e4 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.checkerboard img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.range-row {
+  display: grid;
+  gap: 4px;
+}
+
+.range-row__top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.range-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  width: fit-content;
+}
+
+/* Paleta de 3 colores */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.color-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.color-card__label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.color-card__picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-card input[type='color'] {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 2px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.color-card__hex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Selector de 4 Arquetipos */
+.archetype-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.archetype-card {
+  text-align: left;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.archetype-card:hover {
+  border-color: var(--border-strong);
+}
+
+.archetype-card.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.archetype-card__name {
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.archetype-card__sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* ========================================================
+   VISTA PREVIA EN VIVO DEL CATÁLOGO (CSS Custom Properties)
+   ======================================================== */
+.live-preview-shell {
+  --brand-primary: #2d5a3d;
+  --brand-secondary: #f4efe6;
+  --brand-accent: #d97742;
+  --brand-on-primary: #ffffff;
+  --brand-on-secondary: #1c1917;
+  --brand-on-accent: #ffffff;
+  --brand-font-display: 'Fraunces', Georgia, serif;
+  --brand-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --brand-radius: 16px;
+  --brand-radius-btn: 999px;
+  --brand-shadow: 0 10px 26px rgba(28, 25, 23, 0.08);
+  --brand-border: 1px solid rgba(28, 25, 23, 0.08);
+  --brand-btn-transform: none;
+
+  font-family: var(--brand-font-body);
+  background: #ffffff;
+  border: var(--brand-border);
+  border-radius: var(--brand-radius);
+  box-shadow: var(--brand-shadow);
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+/* Arquetipo 1: Orgánico / Artesanal */
+.live-preview-shell[data-archetype='artesanal'] {
+  --brand-font-display: 'Fraunces', Georgia, serif;
+  --brand-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --brand-radius: 18px;
+  --brand-radius-btn: 999px;
+  --brand-shadow: 0 12px 28px rgba(45, 36, 24, 0.1);
+  --brand-border: 1px solid rgba(45, 36, 24, 0.12);
+}
+
+/* Arquetipo 2: Moderno / Minimal */
+.live-preview-shell[data-archetype='minimal'] {
+  --brand-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --brand-font-body: 'Inter', system-ui, sans-serif;
+  --brand-radius: 6px;
+  --brand-radius-btn: 4px;
+  --brand-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --brand-border: 1px solid #d4d4d8;
+}
+
+/* Arquetipo 3: Vibrante / Urbano */
+.live-preview-shell[data-archetype='vibrante'] {
+  --brand-font-display: 'Syne', system-ui, sans-serif;
+  --brand-font-body: 'DM Sans', system-ui, sans-serif;
+  --brand-radius: 14px;
+  --brand-radius-btn: 10px;
+  --brand-shadow: 5px 5px 0px #18181b;
+  --brand-border: 2px solid #18181b;
+  --brand-btn-transform: uppercase;
+}
+
+/* Arquetipo 4: Repostería / Pastel */
+.live-preview-shell[data-archetype='pastel'] {
+  --brand-font-display: 'Playfair Display', Georgia, serif;
+  --brand-font-body: 'Quicksand', system-ui, sans-serif;
+  --brand-radius: 26px;
+  --brand-radius-btn: 999px;
+  --brand-shadow: 0 14px 34px rgba(120, 80, 95, 0.13);
+  --brand-border: 1px solid rgba(120, 80, 95, 0.14);
+}
+
+.preview-banner {
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 9px 14px;
+}
+
+.preview-header {
+  background: var(--brand-secondary);
+  color: var(--brand-on-secondary);
+  padding: 22px 18px 18px;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  justify-items: center;
+}
+
+.preview-logo-wrap {
+  width: 78px;
+  height: 78px;
+  border-radius: calc(var(--brand-radius) * 0.8);
+  background: rgba(255, 255, 255, 0.78);
+  border: var(--brand-border);
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.preview-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-monogram {
+  font-family: var(--brand-font-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+}
+
+.preview-store-name {
+  margin: 0;
+  font-family: var(--brand-font-display);
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+
+.preview-store-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.preview-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--brand-radius-btn);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--brand-on-secondary);
+  border: var(--brand-border);
+}
+
+.preview-catalog {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: #ffffff;
+}
+
+.preview-products {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.preview-product {
+  border: var(--brand-border);
+  border-radius: calc(var(--brand-radius) * 0.75);
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  background: #ffffff;
+}
+
+.preview-product__img {
+  height: 64px;
+  border-radius: calc(var(--brand-radius) * 0.5);
+  background: var(--brand-secondary);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.preview-product__name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin: 0;
+  color: #1c1917;
+}
+
+.preview-product__price {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+  margin: 0;
+}
+
+.preview-cta {
+  width: 100%;
+  border: var(--brand-border);
+  border-radius: var(--brand-radius-btn);
+  background: var(--brand-accent);
+  color: var(--brand-on-accent);
+  font-family: var(--brand-font-body);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  text-transform: var(--brand-btn-transform);
+  padding: 11px 16px;
+  cursor: default;
+}
+
+.preview-footer {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #78716c;
+  border-top: 1px solid #f1ece4;
+}
+
+/* Toast flotante */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: #1c1917;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  max-width: calc(100vw - 32px);
+}
+
+.toast--error {
+  background: var(--danger);
+}
+
+.toast--success {
+  background: var(--primary);
+}

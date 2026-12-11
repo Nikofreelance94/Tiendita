@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ingresar — Tiendita</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/landing.css" />
+  </head>
+  <body>
+    <header class="landing-header">
+      <div class="container landing-header__inner">
+        <a href="/" class="brand-mark" aria-label="Volver al inicio de Tiendita">
+          <span class="brand-mark__badge">T</span>
+          <span>Tiendita</span>
+        </a>
+        <a href="/" class="btn btn--ghost btn--sm">← Volver</a>
+      </div>
+    </header>
+
+    <main class="auth-page">
+      <section class="card auth-card" aria-labelledby="login-title">
+        <div class="auth-card__head">
+          <h1 id="login-title">Ingresa a Tiendita</h1>
+          <p>Administra tu catálogo y personaliza tu marca en minutos.</p>
+        </div>
+
+        <div id="auth-feedback" class="alert hidden" role="alert" style="margin-bottom: 16px;"></div>
+
+        <div class="tabs" role="tablist" aria-label="Métodos de acceso">
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-magic"
+            aria-selected="true"
+            aria-controls="panel-magic"
+          >
+            Enlace Mágico
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            role="tab"
+            id="tab-password"
+            aria-selected="false"
+            aria-controls="panel-password"
+          >
+            Correo y contraseña
+          </button>
+        </div>
+
+        <!-- Panel 1: Enlace Mágico -->
+        <form id="panel-magic" class="auth-form" role="tabpanel" aria-labelledby="tab-magic" novalidate>
+          <div class="field">
+            <label for="magic-email" class="field__label">Tu correo electrónico</label>
+            <input
+              id="magic-email"
+              name="email"
+              type="email"
+              class="input"
+              autocomplete="email"
+              placeholder="hola@tumarca.com"
+              required
+            />
+            <p class="field__hint">
+              Te enviaremos un enlace seguro de un solo uso válido por 15 minutos.
+            </p>
+          </div>
+          <button type="submit" id="magic-submit" class="btn btn--primary btn--full">
+            Enviar enlace mágico
+          </button>
+        </form>
+
+        <!-- Panel 2: Correo y contraseña -->
+        <form
+          id="panel-password"
+          class="auth-form hidden"
+          role="tabpanel"
+          aria-labelledby="tab-password"
+          novalidate
+        >
+          <div class="field">
+            <label for="pw-email" class="field__label">Correo electrónico</label>
+            <input
+              id="pw-email"
+              name="email"
+              type="email"
+              class="input"
+              autocomplete="email"
+              placeholder="hola@tumarca.com"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="pw-password" class="field__label">Contraseña</label>
+            <input
+              id="pw-password"
+              name="password"
+              type="password"
+              class="input"
+              autocomplete="current-password"
+              placeholder="Mínimo 8 caracteres"
+              minlength="8"
+              required
+            />
+          </div>
+
+          <button type="submit" id="pw-submit" class="btn btn--primary btn--full">
+            Iniciar sesión
+          </button>
+
+          <div class="mode-switch">
+            <span id="pw-mode-text">¿Aún no tienes cuenta?</span>
+            <button type="button" id="pw-mode-toggle" class="link-btn">
+              Crear cuenta ahora
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      Creado con Tiendita · Desarrollado por Nikofreelance
+    </footer>
+
+    <script type="module" src="/js/login.js"></script>
+  </body>
+</html>

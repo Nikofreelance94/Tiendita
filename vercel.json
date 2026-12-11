@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/superadmin",
+      "destination": "/superadmin.html"
+    },
+    {
+      "source": "/:slug((?!api$|css$|js$|assets$|login$|admin$|superadmin$)[a-zA-Z0-9-]+)",
+      "destination": "/store.html"
+    }
+  ]
+}

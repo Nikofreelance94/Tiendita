@@ -1,0 +1,8 @@
+node_modules/
+.env.local
+.vercel/
+.DS_Store
+Thumbs.db
+
+.vercel
+.env*

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catálogo — Tiendita</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+  </head>
+  <body>
+    <main style="flex: 1; display: grid; place-items: center; padding: 32px 16px;">
+      <section class="card" style="max-width: 480px; text-align: center;">
+        <span class="brand-mark__badge" style="margin: 0 auto 14px;">T</span>
+        <h1 style="font-family: var(--font-display); margin: 0 0 8px;">Catálogo en preparación</h1>
+        <p id="store-slug-msg" style="color: var(--ink-muted); margin: 0 0 20px;">
+          Esta tienda estará disponible en la siguiente fase de Tiendita.
+        </p>
+        <a href="/admin" class="btn btn--primary">Ir al panel de administración</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      Creado con Tiendita · Desarrollado por Nikofreelance
+    </footer>
+
+    <script type="module">
+      const slug = window.location.pathname.replace(/^\/+|\/+$/g, '');
+      if (slug) {
+        const msg = document.getElementById('store-slug-msg');
+        msg.textContent = `Ruta pública "/${slug}" conectada correctamente. El catálogo y carrito por WhatsApp se habilitarán en Fase 2.`;
+      }
+    </script>
+  </body>
+</html>

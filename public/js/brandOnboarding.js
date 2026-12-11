@@ -1,0 +1,427 @@
+import {
+  getContrastTextColor,
+  loadImageFile,
+  processLogoSource,
+} from './imageProcessor.js';
+
+export const ARCHETYPES = {
+  artesanal: {
+    id: 'artesanal',
+    label: 'Orgánico / Artesanal',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap',
+  },
+  minimal: {
+    id: 'minimal',
+    label: 'Moderno / Minimal',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap',
+  },
+  vibrante: {
+    id: 'vibrante',
+    label: 'Vibrante / Urbano',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700;800&family=Syne:wght@700;800&display=swap',
+  },
+  pastel: {
+    id: 'pastel',
+    label: 'Repostería / Pastel',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Quicksand:wght@500;600;700&display=swap',
+  },
+};
+
+const loadedFonts = new Set();
+
+function ensureArchetypeFonts(archetypeId) {
+  const config = ARCHETYPES[archetypeId] || ARCHETYPES.artesanal;
+  if (loadedFonts.has(config.id)) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = config.fontsUrl;
+  document.head.appendChild(link);
+  loadedFonts.add(config.id);
+}
+
+/**
+ * Inicializa el módulo de Identidad Visual (Logo BFS + Paleta 3 colores + 4 Arquetipos + Vista Previa en Vivo).
+ */
+export function createBrandStudio({ onStoreUpdated, showToast }) {
+  // Controles de logo
+  const dropzone = document.getElementById('logo-dropzone');
+  const fileInput = document.getElementById('logo-file-input');
+  const logoWorkspace = document.getElementById('logo-workspace');
+  const logoProcessedImg = document.getElementById('logo-processed-img');
+  const logoSizeBadge = document.getElementById('logo-size-badge');
+  const btnRemoveLogo = document.getElementById('btn-remove-logo');
+  const bgRemovalControls = document.getElementById('bg-removal-controls');
+  const toggleRemoveBg = document.getElementById('toggle-remove-bg');
+  const toleranceRange = document.getElementById('bg-tolerance');
+  const toleranceValueEl = document.getElementById('bg-tolerance-value');
+  const btnReextractColors = document.getElementById('btn-reextract-colors');
+
+  // Controles de paleta
+  const colorInputs = {
+    primary: document.getElementById('color-primary'),
+    secondary: document.getElementById('color-secondary'),
+    accent: document.getElementById('color-accent'),
+  };
+  const hexLabels = {
+    primary: document.getElementById('hex-primary'),
+    secondary: document.getElementById('hex-secondary'),
+    accent: document.getElementById('hex-accent'),
+  };
+
+  // Selector de arquetipos
+  const archetypeButtons = Array.from(
+    document.querySelectorAll('#archetype-selector [data-archetype]')
+  );
+
+  // Vista previa en vivo
+  const previewShell = document.getElementById('live-preview-shell');
+  const previewArchetypeTag = document.getElementById('preview-archetype-tag');
+  const previewBanner = document.getElementById('preview-banner');
+  const previewLogoImg = document.getElementById('preview-logo-img');
+  const previewMonogram = document.getElementById('preview-monogram');
+  const previewStoreName = document.getElementById('preview-store-name');
+  const previewPayments = document.getElementById('preview-payments');
+
+  // Botón guardar identidad
+  const btnSaveIdentity = document.getElementById('btn-save-identity');
+
+  let currentStore = null;
+  let loadedSource = null; // Imagen original cargada en memoria para re-procesar tolerancia en vivo
+  let pendingLogoBlob = null; // WebP listo para subir a Vercel Blob
+  let pendingLogoDataUrl = null;
+  let lastExtractedColors = null;
+  let logoRemovedByUser = false;
+  let reprocessTimer = null;
+
+  const state = {
+    archetype: 'artesanal',
+    colors: {
+      primary: '#2D5A3D',
+      secondary: '#F4EFE6',
+      accent: '#D97742',
+    },
+    logoUrl: null,
+  };
+
+  function applyPaletteInputs() {
+    for (const key of ['primary', 'secondary', 'accent']) {
+      const hex = state.colors[key].toUpperCase();
+      colorInputs[key].value = hex;
+      hexLabels[key].textContent = hex;
+    }
+  }
+
+  function applyArchetypeButtons() {
+    for (const btn of archetypeButtons) {
+      const isSelected = btn.dataset.archetype === state.archetype;
+      btn.classList.toggle('is-selected', isSelected);
+      btn.setAttribute('aria-checked', String(isSelected));
+    }
+  }
+
+  function renderLivePreview() {
+    if (!currentStore) return;
+    ensureArchetypeFonts(state.archetype);
+
+    const archetypeInfo = ARCHETYPES[state.archetype] || ARCHETYPES.artesanal;
+    previewShell.setAttribute('data-archetype', archetypeInfo.id);
+    previewArchetypeTag.textContent = archetypeInfo.label;
+
+    previewShell.style.setProperty('--brand-primary', state.colors.primary);
+    previewShell.style.setProperty('--brand-secondary', state.colors.secondary);
+    previewShell.style.setProperty('--brand-accent', state.colors.accent);
+    previewShell.style.setProperty(
+      '--brand-on-primary',
+      getContrastTextColor(state.colors.primary)
+    );
+    previewShell.style.setProperty(
+      '--brand-on-secondary',
+      getContrastTextColor(state.colors.secondary)
+    );
+    previewShell.style.setProperty(
+      '--brand-on-accent',
+      getContrastTextColor(state.colors.accent)
+    );
+
+    const bannerText =
+      (currentStore.banner_text || '').trim() ||
+      'Pedidos rápidos por WhatsApp · Atención personalizada';
+    previewBanner.textContent = bannerText;
+
+    previewStoreName.textContent = currentStore.name || 'Mi Tiendita';
+    previewMonogram.textContent = (currentStore.name || 'T').trim().charAt(0).toUpperCase();
+
+    const activeLogoSrc = pendingLogoDataUrl || (!logoRemovedByUser ? state.logoUrl : null);
+    if (activeLogoSrc) {
+      previewLogoImg.src = activeLogoSrc;
+      previewLogoImg.classList.remove('hidden');
+      previewMonogram.classList.add('hidden');
+    } else {
+      previewLogoImg.removeAttribute('src');
+      previewLogoImg.classList.add('hidden');
+      previewMonogram.classList.remove('hidden');
+    }
+
+    previewPayments.innerHTML = '';
+    const methods = Array.isArray(currentStore.payment_methods)
+      ? currentStore.payment_methods
+      : [];
+    const pills = [`+57 ${currentStore.whatsapp_number || '3000000000'}`, ...methods.slice(0, 3)];
+    for (const text of pills) {
+      const span = document.createElement('span');
+      span.className = 'preview-pill';
+      span.textContent = text;
+      previewPayments.appendChild(span);
+    }
+  }
+
+  async function runLogoProcessing({ applyExtractedColors = false } = {}) {
+    if (!loadedSource) return;
+
+    const removeBg = toggleRemoveBg.checked;
+    const tolerance = Number(toleranceRange.value);
+    toleranceValueEl.textContent = String(tolerance);
+
+    try {
+      const result = await processLogoSource(loadedSource, {
+        removeBg,
+        tolerance,
+        maxBytes: 150 * 1024,
+      });
+
+      pendingLogoBlob = result.blob;
+      pendingLogoDataUrl = result.dataUrl;
+      lastExtractedColors = result.colors;
+      logoRemovedByUser = false;
+
+      logoProcessedImg.src = result.dataUrl;
+      logoSizeBadge.textContent = `${Math.max(1, Math.round(result.size / 1024))} KB · WebP`;
+      logoWorkspace.classList.remove('hidden');
+      bgRemovalControls.classList.remove('hidden');
+      btnReextractColors.classList.remove('hidden');
+
+      if (applyExtractedColors && result.colors) {
+        state.colors = { ...result.colors };
+        applyPaletteInputs();
+      }
+
+      renderLivePreview();
+    } catch (err) {
+      showToast(err.message || 'No se pudo procesar el logo.', 'error');
+    }
+  }
+
+  async function handleFileSelected(file) {
+    if (!file) return;
+    try {
+      loadedSource = await loadImageFile(file);
+      await runLogoProcessing({ applyExtractedColors: true });
+      showToast('Logo limpio y paleta extraída automáticamente.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Error al cargar el archivo.', 'error');
+    } finally {
+      fileInput.value = '';
+    }
+  }
+
+  // Eventos de carga de logo (click y drag & drop)
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleFileSelected(file);
+  });
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('is-dragover');
+  });
+
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('is-dragover');
+  });
+
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('is-dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFileSelected(file);
+  });
+
+  toggleRemoveBg.addEventListener('change', () => {
+    toleranceRange.disabled = !toggleRemoveBg.checked;
+    runLogoProcessing({ applyExtractedColors: false });
+  });
+
+  toleranceRange.addEventListener('input', () => {
+    toleranceValueEl.textContent = toleranceRange.value;
+    clearTimeout(reprocessTimer);
+    reprocessTimer = setTimeout(() => {
+      runLogoProcessing({ applyExtractedColors: false });
+    }, 65);
+  });
+
+  btnReextractColors.addEventListener('click', () => {
+    if (!lastExtractedColors) return;
+    state.colors = { ...lastExtractedColors };
+    applyPaletteInputs();
+    renderLivePreview();
+    showToast('Paleta re-extraída desde tu logo.', 'success');
+  });
+
+  btnRemoveLogo.addEventListener('click', () => {
+    loadedSource = null;
+    pendingLogoBlob = null;
+    pendingLogoDataUrl = null;
+    lastExtractedColors = null;
+    logoRemovedByUser = true;
+    logoWorkspace.classList.add('hidden');
+    btnReextractColors.classList.add('hidden');
+    renderLivePreview();
+  });
+
+  // Eventos de color pickers
+  for (const key of ['primary', 'secondary', 'accent']) {
+    colorInputs[key].addEventListener('input', (e) => {
+      const hex = String(e.target.value || '#000000').toUpperCase();
+      state.colors[key] = hex;
+      hexLabels[key].textContent = hex;
+      renderLivePreview();
+    });
+  }
+
+  // Eventos de arquetipos
+  for (const btn of archetypeButtons) {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.archetype;
+      if (!ARCHETYPES[next]) return;
+      state.archetype = next;
+      applyArchetypeButtons();
+      renderLivePreview();
+    });
+  }
+
+  // Guardar identidad (sube WebP a Vercel Blob si hay nuevo logo y persiste brand_theme en Neon)
+  btnSaveIdentity.addEventListener('click', async () => {
+    if (!currentStore) return;
+
+    btnSaveIdentity.disabled = true;
+    const originalText = btnSaveIdentity.textContent;
+    btnSaveIdentity.textContent = 'Guardando identidad...';
+
+    try {
+      let finalLogoUrl = logoRemovedByUser ? null : state.logoUrl;
+
+      if (pendingLogoDataUrl) {
+        btnSaveIdentity.textContent = 'Subiendo logo WebP...';
+        const previousLogoUrl = currentStore.brand_theme?.logo_url || currentStore.logo_url || '';
+
+        const uploadRes = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            dataUrl: pendingLogoDataUrl,
+            folder: 'logos',
+            filename: `${currentStore.slug || 'logo'}-logo.webp`,
+            oldUrl: previousLogoUrl || null,
+          }),
+        });
+        const uploadData = await uploadRes.json();
+
+        if (!uploadRes.ok) {
+          throw new Error(uploadData.error || 'No se pudo subir el logo a Vercel Blob.');
+        }
+
+        finalLogoUrl = uploadData.url;
+      }
+
+      btnSaveIdentity.textContent = 'Guardando en tu tienda...';
+      const brandTheme = {
+        archetype: state.archetype,
+        primary: state.colors.primary,
+        secondary: state.colors.secondary,
+        accent: state.colors.accent,
+        logo_url: finalLogoUrl || '',
+      };
+
+      const res = await fetch('/api/stores', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          id: currentStore.id,
+          brand_theme: brandTheme,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'No se pudo guardar la identidad visual.');
+      }
+
+      pendingLogoBlob = null;
+      pendingLogoDataUrl = null;
+      logoRemovedByUser = false;
+      state.logoUrl = data.store.brand_theme?.logo_url || null;
+
+      onStoreUpdated(data.store);
+      showToast('Identidad visual guardada correctamente.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Error al guardar identidad.', 'error');
+    } finally {
+      btnSaveIdentity.disabled = false;
+      btnSaveIdentity.textContent = originalText;
+    }
+  });
+
+  // Cargar datos de una tienda en el estudio
+  function loadStore(store) {
+    currentStore = store;
+    loadedSource = null;
+    pendingLogoBlob = null;
+    pendingLogoDataUrl = null;
+    lastExtractedColors = null;
+    logoRemovedByUser = false;
+
+    const theme = store.brand_theme || {};
+    const colors = theme.colors || {};
+
+    state.archetype = ARCHETYPES[theme.archetype] ? theme.archetype : 'artesanal';
+    state.colors = {
+      primary: (theme.primary || colors.primary || '#4A2C5A').toUpperCase(),
+      secondary: (theme.secondary || colors.secondary || '#F8F3EC').toUpperCase(),
+      accent: (theme.accent || colors.accent || '#D96B43').toUpperCase(),
+    };
+    state.logoUrl = theme.logo_url || theme.logoUrl || store.logo_url || null;
+
+    toggleRemoveBg.checked = true;
+    toleranceRange.disabled = false;
+    toleranceRange.value = '32';
+    toleranceValueEl.textContent = '32';
+    btnReextractColors.classList.add('hidden');
+
+    if (state.logoUrl) {
+      logoProcessedImg.src = state.logoUrl;
+      logoSizeBadge.textContent = 'Logo guardado';
+      logoWorkspace.classList.remove('hidden');
+      bgRemovalControls.classList.add('hidden');
+    } else {
+      logoWorkspace.classList.add('hidden');
+    }
+
+    applyPaletteInputs();
+    applyArchetypeButtons();
+    renderLivePreview();
+  }
+
+  return {
+    loadStore,
+    refreshStoreMeta(store) {
+      currentStore = store;
+      renderLivePreview();
+    },
+  };
+}

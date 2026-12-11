@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Superadmin — Tiendita</title>
+    <link rel="stylesheet" href="/css/base.css" />
+  </head>
+  <body>
+    <main style="flex: 1; display: grid; place-items: center; padding: 32px 16px;">
+      <section class="card" style="max-width: 520px; width: 100%; text-align: center;">
+        <h1 style="font-family: var(--font-display); margin: 0 0 8px;">Panel Superadmin</h1>
+        <p id="superadmin-status" style="color: var(--ink-muted); margin: 0 0 20px;">
+          Verificando permisos de superadministrador...
+        </p>
+        <a href="/admin" class="btn btn--secondary">← Volver al panel</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      Creado con Tiendita · Desarrollado por Nikofreelance
+    </footer>
+
+    <script type="module">
+      const statusEl = document.getElementById('superadmin-status');
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!res.ok) {
+          window.location.replace('/login');
+        } else {
+          const { user } = await res.json();
+          if (user?.role !== 'super_admin') {
+            statusEl.textContent = 'Acceso restringido. Tu cuenta no tiene rol de super_admin.';
+          } else {
+            statusEl.textContent = `Sesión autorizada como super_admin (${user.email}). Los controles globales llegarán en la siguiente fase.`;
+          }
+        }
+      } catch {
+        statusEl.textContent = 'No se pudo verificar tu sesión.';
+      }
+    </script>
+  </body>
+</html>
