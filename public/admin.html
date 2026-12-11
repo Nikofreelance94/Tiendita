@@ -59,8 +59,8 @@
               <div>
                 <h1 id="onboarding-title" class="section-title">Crea tu primera Tiendita</h1>
                 <p id="onboarding-subtitle" class="section-desc">
-                  Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo y
-                  paleta de colores.
+                  Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo,
+                  paleta de colores y catálogo.
                 </p>
               </div>
               <button
@@ -165,267 +165,584 @@
 
         <!-- Vista Dashboard de tienda seleccionada -->
         <section id="view-dashboard" class="hidden">
-          <div class="admin-tabs" role="tablist" aria-label="Secciones de tu tienda">
-            <button type="button" class="admin-tab is-active" data-section="identity" role="tab" aria-selected="true">
-              🎨 Identidad Visual
-            </button>
-            <button type="button" class="admin-tab" data-section="settings" role="tab" aria-selected="false">
-              ⚙️ Datos de la tienda
-            </button>
+          <!-- ====================================================
+               PESTAÑA 1 (APP NAV): PEDIDOS
+               ==================================================== -->
+          <div id="nav-view-orders" class="hidden">
+            <article class="card" style="max-width: 680px;">
+              <h1 class="section-title">Pedidos recibidos</h1>
+              <p class="section-desc">
+                Aquí verás tus pedidos con código consecutivo (<strong>#TD-001</strong>,
+                <strong>#TD-002</strong>...) cuando los compradores confirmen desde tu catálogo web
+                hacia WhatsApp.
+              </p>
+              <div class="alert alert--info">
+                Este módulo se activará en la <strong>Fase 3</strong> junto con el catálogo público
+                y el carrito por WhatsApp. Por privacidad, nunca guardaremos teléfonos ni direcciones
+                de compradores en la base de datos.
+              </div>
+            </article>
           </div>
 
-          <!-- Sección 1: Identidad Visual -->
-          <div id="section-identity" class="studio-grid">
-            <div class="stack">
-              <!-- 1. Logo y limpieza BFS -->
-              <article class="card">
-                <h2 class="section-title">1. Logo de tu marca</h2>
-                <p class="section-desc">
-                  Limpiamos el fondo automáticamente desde el navegador, comprimimos a WebP (máx.
-                  150 KB) y extraemos tu paleta de colores.
-                </p>
-
-                <label class="logo-dropzone" id="logo-dropzone">
-                  <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp" />
-                  <strong>Toca para subir tu logo</strong>
-                  <p class="field__hint" style="margin-top: 4px;">
-                    PNG, JPG o WebP · Se procesa al instante en tu dispositivo
+          <!-- ====================================================
+               PESTAÑA 2 (APP NAV): CATÁLOGO (FASE 2)
+               ==================================================== -->
+          <div id="nav-view-catalog" class="catalog-stack">
+            <!-- Sub-bloque A: Secciones -->
+            <article class="card" aria-labelledby="catalog-sections-title">
+              <div class="catalog-block-head" style="margin-bottom: 10px;">
+                <div>
+                  <h2 id="catalog-sections-title" class="section-title">Secciones del catálogo</h2>
+                  <p class="section-desc" style="margin-bottom: 0;">
+                    Crea y ordena las pestañas de tu tienda (ej. Individuales, Combos, Temporada).
                   </p>
-                </label>
+                </div>
+              </div>
 
-                <div id="logo-workspace" class="logo-workspace hidden">
-                  <div class="checkerboard">
-                    <img id="logo-processed-img" alt="Vista previa del logo procesado" />
-                  </div>
+              <form id="form-add-section" class="inline-add" novalidate>
+                <label for="new-section-name" class="sr-only">Nombre de nueva sección</label>
+                <input
+                  id="new-section-name"
+                  type="text"
+                  class="input"
+                  placeholder="Nueva sección (ej. Sabores clásicos, Combos regalo...)"
+                  maxlength="50"
+                  required
+                />
+                <button type="submit" id="btn-add-section" class="btn btn--primary btn--sm">
+                  + Crear
+                </button>
+              </form>
 
-                  <div class="logo-controls">
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                      <span id="logo-size-badge" class="meta-pill">WebP listo</span>
-                      <button type="button" id="btn-remove-logo" class="btn btn--ghost btn--sm">
-                        Quitar logo
-                      </button>
-                    </div>
+              <div id="sections-list" class="sections-list"></div>
+            </article>
 
-                    <div id="bg-removal-controls" class="stack" style="gap: 10px;">
-                      <label class="switch-row">
-                        <span>Quitar fondo automáticamente</span>
-                        <input type="checkbox" id="toggle-remove-bg" checked />
-                      </label>
-
-                      <div class="range-row">
-                        <div class="range-row__top">
-                          <label for="bg-tolerance">Tolerancia de limpieza (BFS)</label>
-                          <strong id="bg-tolerance-value">32</strong>
-                        </div>
-                        <input
-                          type="range"
-                          id="bg-tolerance"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value="32"
-                        />
-                      </div>
+            <!-- Sub-bloque B: Productos -->
+            <article class="card" aria-labelledby="catalog-products-title">
+              <div class="catalog-block-head">
+                <div>
+                  <h2 id="catalog-products-title" class="section-title">Productos</h2>
+                  <div class="quota-box">
+                    <span id="products-quota-text" class="meta-pill">0 / 30 productos</span>
+                    <div class="quota-bar" aria-hidden="true">
+                      <div id="products-quota-fill" class="quota-bar__fill" style="width: 0%;"></div>
                     </div>
                   </div>
                 </div>
-              </article>
+                <button type="button" id="btn-open-product-modal" class="btn btn--primary btn--sm">
+                  + Nuevo producto
+                </button>
+              </div>
 
-              <!-- 2. Paleta de 3 colores -->
-              <article class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-                  <div>
-                    <h2 class="section-title">2. Paleta de colores</h2>
-                    <p class="section-desc" style="margin-bottom: 0;">
-                      Extraídos automáticamente de tu logo y 100% editables.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    id="btn-reextract-colors"
-                    class="btn btn--secondary btn--sm hidden"
-                  >
-                    Re-extraer del logo
-                  </button>
+              <div id="products-section-filters" class="filter-pills" role="tablist" aria-label="Filtrar productos por sección"></div>
+              <div id="products-list" class="catalog-grid"></div>
+            </article>
+
+            <!-- Sub-bloque C: Combos Armables -->
+            <article class="card" aria-labelledby="catalog-combos-title">
+              <div class="catalog-block-head">
+                <div>
+                  <h2 id="catalog-combos-title" class="section-title">Combos armables</h2>
+                  <p class="section-desc" style="margin-bottom: 0;">
+                    Permite elegir varios sabores con recargos opcionales en COP y stock real
+                    calculado automáticamente.
+                  </p>
                 </div>
+                <button type="button" id="btn-open-combo-modal" class="btn btn--primary btn--sm">
+                  + Nuevo combo
+                </button>
+              </div>
 
-                <div class="palette-grid">
-                  <label class="color-card">
-                    <span class="color-card__label">Primario</span>
-                    <div class="color-card__picker">
-                      <input type="color" id="color-primary" value="#2D5A3D" />
-                      <span class="color-card__hex" id="hex-primary">#2D5A3D</span>
-                    </div>
-                  </label>
+              <div id="combos-list" class="catalog-grid"></div>
+            </article>
+          </div>
 
-                  <label class="color-card">
-                    <span class="color-card__label">Secundario</span>
-                    <div class="color-card__picker">
-                      <input type="color" id="color-secondary" value="#F4EFE6" />
-                      <span class="color-card__hex" id="hex-secondary">#F4EFE6</span>
-                    </div>
-                  </label>
-
-                  <label class="color-card">
-                    <span class="color-card__label">Acento</span>
-                    <div class="color-card__picker">
-                      <input type="color" id="color-accent" value="#D97742" />
-                      <span class="color-card__hex" id="hex-accent">#D97742</span>
-                    </div>
-                  </label>
-                </div>
-              </article>
-
-              <!-- 3. Selector de 4 arquetipos -->
-              <article class="card">
-                <h2 class="section-title">3. Arquetipo visual</h2>
-                <p class="section-desc">
-                  Define el par tipográfico, bordes, sombras y estilo de botones de tu catálogo.
-                </p>
-
-                <div class="archetype-grid" id="archetype-selector" role="radiogroup" aria-label="Arquetipos visuales">
-                  <button type="button" class="archetype-card is-selected" data-archetype="artesanal" role="radio" aria-checked="true">
-                    <span class="archetype-card__name">Orgánico / Artesanal</span>
-                    <span class="archetype-card__sub">Fraunces + Plus Jakarta · Cálido y cercano</span>
-                  </button>
-                  <button type="button" class="archetype-card" data-archetype="minimal" role="radio" aria-checked="false">
-                    <span class="archetype-card__name">Moderno / Minimal</span>
-                    <span class="archetype-card__sub">Space Grotesk + Inter · Limpio y geométrico</span>
-                  </button>
-                  <button type="button" class="archetype-card" data-archetype="vibrante" role="radio" aria-checked="false">
-                    <span class="archetype-card__name">Vibrante / Urbano</span>
-                    <span class="archetype-card__sub">Syne + DM Sans · Alto contraste y energía</span>
-                  </button>
-                  <button type="button" class="archetype-card" data-archetype="pastel" role="radio" aria-checked="false">
-                    <span class="archetype-card__name">Repostería / Pastel</span>
-                    <span class="archetype-card__sub">Playfair + Quicksand · Suave y encantador</span>
-                  </button>
-                </div>
-              </article>
-
-              <button type="button" id="btn-save-identity" class="btn btn--primary btn--full">
-                Guardar identidad
+          <!-- ====================================================
+               PESTAÑA 3 (APP NAV): MARCA (Identidad + Configuración)
+               ==================================================== -->
+          <div id="nav-view-brand" class="hidden">
+            <div class="admin-tabs" role="tablist" aria-label="Subsecciones de marca">
+              <button type="button" class="admin-tab is-active" data-section="identity" role="tab" aria-selected="true">
+                🎨 Identidad Visual
+              </button>
+              <button type="button" class="admin-tab" data-section="settings" role="tab" aria-selected="false">
+                ⚙️ Datos de la tienda
               </button>
             </div>
 
-            <!-- Columna derecha: Vista previa en vivo -->
-            <aside class="preview-sticky" aria-label="Vista previa en vivo del catálogo">
-              <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                  <strong style="font-size: 0.95rem;">Vista previa en vivo</strong>
-                  <span id="preview-archetype-tag" class="meta-pill">Orgánico / Artesanal</span>
-                </div>
+            <!-- Sub-sección Identidad Visual -->
+            <div id="section-identity" class="studio-grid">
+              <div class="stack">
+                <article class="card">
+                  <h2 class="section-title">1. Logo de tu marca</h2>
+                  <p class="section-desc">
+                    Limpiamos el fondo automáticamente desde el navegador, comprimimos a WebP (máx.
+                    150 KB) y extraemos tu paleta de colores.
+                  </p>
 
-                <div id="live-preview-shell" class="live-preview-shell" data-archetype="artesanal">
-                  <div id="preview-banner" class="preview-banner">
-                    Envíos en toda la ciudad · Pedidos directos por WhatsApp
-                  </div>
+                  <label class="logo-dropzone" id="logo-dropzone">
+                    <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp" />
+                    <strong>Toca para subir tu logo</strong>
+                    <p class="field__hint" style="margin-top: 4px;">
+                      PNG, JPG o WebP · Se procesa al instante en tu dispositivo
+                    </p>
+                  </label>
 
-                  <div class="preview-header">
-                    <div class="preview-logo-wrap">
-                      <img id="preview-logo-img" class="hidden" alt="Logo en vista previa" />
-                      <span id="preview-monogram" class="preview-monogram">T</span>
+                  <div id="logo-workspace" class="logo-workspace hidden">
+                    <div class="checkerboard">
+                      <img id="logo-processed-img" alt="Vista previa del logo procesado" />
                     </div>
-                    <h3 id="preview-store-name" class="preview-store-name">Mi Tiendita</h3>
-                    <div id="preview-payments" class="preview-store-meta"></div>
-                  </div>
 
-                  <div class="preview-catalog">
-                    <div class="preview-products">
-                      <div class="preview-product">
-                        <div class="preview-product__img" aria-hidden="true">🛍️</div>
-                        <p class="preview-product__name">Producto destacado</p>
-                        <p class="preview-product__price">$24.000</p>
+                    <div class="logo-controls">
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <span id="logo-size-badge" class="meta-pill">WebP listo</span>
+                        <button type="button" id="btn-remove-logo" class="btn btn--ghost btn--sm">
+                          Quitar logo
+                        </button>
                       </div>
-                      <div class="preview-product">
-                        <div class="preview-product__img" aria-hidden="true">✨</div>
-                        <p class="preview-product__name">Combo especial</p>
-                        <p class="preview-product__price">$38.000</p>
+
+                      <div id="bg-removal-controls" class="stack" style="gap: 10px;">
+                        <label class="switch-row">
+                          <span>Quitar fondo automáticamente</span>
+                          <input type="checkbox" id="toggle-remove-bg" checked />
+                        </label>
+
+                        <div class="range-row">
+                          <div class="range-row__top">
+                            <label for="bg-tolerance">Tolerancia de limpieza (BFS)</label>
+                            <strong id="bg-tolerance-value">32</strong>
+                          </div>
+                          <input
+                            type="range"
+                            id="bg-tolerance"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value="32"
+                          />
+                        </div>
                       </div>
                     </div>
-                    <button type="button" class="preview-cta">
-                      Pedir por WhatsApp · $62.000
+                  </div>
+                </article>
+
+                <article class="card">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                    <div>
+                      <h2 class="section-title">2. Paleta de colores</h2>
+                      <p class="section-desc" style="margin-bottom: 0;">
+                        Extraídos automáticamente de tu logo y 100% editables.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      id="btn-reextract-colors"
+                      class="btn btn--secondary btn--sm hidden"
+                    >
+                      Re-extraer del logo
                     </button>
                   </div>
 
-                  <div class="preview-footer">
-                    Creado con Tiendita · Desarrollado por Nikofreelance
+                  <div class="palette-grid">
+                    <label class="color-card">
+                      <span class="color-card__label">Primario</span>
+                      <div class="color-card__picker">
+                        <input type="color" id="color-primary" value="#4A2C5A" />
+                        <span class="color-card__hex" id="hex-primary">#4A2C5A</span>
+                      </div>
+                    </label>
+
+                    <label class="color-card">
+                      <span class="color-card__label">Secundario</span>
+                      <div class="color-card__picker">
+                        <input type="color" id="color-secondary" value="#F8F3EC" />
+                        <span class="color-card__hex" id="hex-secondary">#F8F3EC</span>
+                      </div>
+                    </label>
+
+                    <label class="color-card">
+                      <span class="color-card__label">Acento</span>
+                      <div class="color-card__picker">
+                        <input type="color" id="color-accent" value="#D96B43" />
+                        <span class="color-card__hex" id="hex-accent">#D96B43</span>
+                      </div>
+                    </label>
+                  </div>
+                </article>
+
+                <article class="card">
+                  <h2 class="section-title">3. Arquetipo visual</h2>
+                  <p class="section-desc">
+                    Define el par tipográfico, bordes, sombras y estilo de botones de tu catálogo.
+                  </p>
+
+                  <div class="archetype-grid" id="archetype-selector" role="radiogroup" aria-label="Arquetipos visuales">
+                    <button type="button" class="archetype-card is-selected" data-archetype="artesanal" role="radio" aria-checked="true">
+                      <span class="archetype-card__name">Orgánico / Artesanal</span>
+                      <span class="archetype-card__sub">Fraunces + Plus Jakarta · Cálido y cercano</span>
+                    </button>
+                    <button type="button" class="archetype-card" data-archetype="minimal" role="radio" aria-checked="false">
+                      <span class="archetype-card__name">Moderno / Minimal</span>
+                      <span class="archetype-card__sub">Space Grotesk + Inter · Limpio y geométrico</span>
+                    </button>
+                    <button type="button" class="archetype-card" data-archetype="vibrante" role="radio" aria-checked="false">
+                      <span class="archetype-card__name">Vibrante / Urbano</span>
+                      <span class="archetype-card__sub">Syne + DM Sans · Alto contraste y energía</span>
+                    </button>
+                    <button type="button" class="archetype-card" data-archetype="pastel" role="radio" aria-checked="false">
+                      <span class="archetype-card__name">Repostería / Pastel</span>
+                      <span class="archetype-card__sub">Playfair + Quicksand · Suave y encantador</span>
+                    </button>
+                  </div>
+                </article>
+
+                <button type="button" id="btn-save-identity" class="btn btn--primary btn--full">
+                  Guardar identidad
+                </button>
+              </div>
+
+              <aside class="preview-sticky" aria-label="Vista previa en vivo del catálogo">
+                <div class="card">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    <strong style="font-size: 0.95rem;">Vista previa en vivo</strong>
+                    <span id="preview-archetype-tag" class="meta-pill">Orgánico / Artesanal</span>
+                  </div>
+
+                  <div id="live-preview-shell" class="live-preview-shell" data-archetype="artesanal">
+                    <div id="preview-banner" class="preview-banner">
+                      Envíos en toda la ciudad · Pedidos directos por WhatsApp
+                    </div>
+
+                    <div class="preview-header">
+                      <div class="preview-logo-wrap">
+                        <img id="preview-logo-img" class="hidden" alt="Logo en vista previa" />
+                        <span id="preview-monogram" class="preview-monogram">T</span>
+                      </div>
+                      <h3 id="preview-store-name" class="preview-store-name">Mi Tiendita</h3>
+                      <div id="preview-payments" class="preview-store-meta"></div>
+                    </div>
+
+                    <div class="preview-catalog">
+                      <div class="preview-products">
+                        <div class="preview-product">
+                          <div class="preview-product__img" aria-hidden="true">🛍️</div>
+                          <p class="preview-product__name">Producto destacado</p>
+                          <p class="preview-product__price">$24.000</p>
+                        </div>
+                        <div class="preview-product">
+                          <div class="preview-product__img" aria-hidden="true">✨</div>
+                          <p class="preview-product__name">Combo especial</p>
+                          <p class="preview-product__price">$38.000</p>
+                        </div>
+                      </div>
+                      <button type="button" class="preview-cta">
+                        Pedir por WhatsApp · $62.000
+                      </button>
+                    </div>
+
+                    <div class="preview-footer">
+                      Creado con Tiendita · Desarrollado por Nikofreelance
+                    </div>
                   </div>
                 </div>
+              </aside>
+            </div>
+
+            <!-- Sub-sección Datos generales de la tienda -->
+            <div id="section-settings" class="hidden">
+              <div class="card" style="max-width: 680px;">
+                <h2 class="section-title">Datos generales de tu tienda</h2>
+                <p class="section-desc">
+                  Actualiza el nombre, enlace, número de WhatsApp, banner o medios de pago.
+                </p>
+
+                <div id="settings-error" class="alert alert--error hidden" style="margin-bottom: 16px;"></div>
+
+                <form id="form-edit-store" class="stack" novalidate>
+                  <div class="field">
+                    <label for="edit-name" class="field__label">Nombre de la tienda</label>
+                    <input id="edit-name" type="text" class="input" maxlength="80" required />
+                  </div>
+
+                  <div class="field">
+                    <label for="edit-slug" class="field__label">Enlace (slug)</label>
+                    <div class="input-group">
+                      <span class="input-group__prefix" id="edit-origin-prefix">/</span>
+                      <input id="edit-slug" type="text" class="input" maxlength="48" required />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="edit-whatsapp" class="field__label">WhatsApp de pedidos (Colombia)</label>
+                    <div class="input-group">
+                      <span class="input-group__prefix">🇨🇴 +57</span>
+                      <input
+                        id="edit-whatsapp"
+                        type="tel"
+                        inputmode="numeric"
+                        class="input"
+                        maxlength="12"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="edit-banner" class="field__label">Texto del banner informativo</label>
+                    <input id="edit-banner" type="text" class="input" maxlength="160" />
+                  </div>
+
+                  <div class="field">
+                    <span class="field__label">Medios de pago aceptados</span>
+                    <div id="edit-payments-chips" class="chips-list"></div>
+                    <div class="inline-add">
+                      <input
+                        id="edit-payment-input"
+                        type="text"
+                        class="input"
+                        placeholder="Agregar medio de pago..."
+                        maxlength="50"
+                      />
+                      <button type="button" id="edit-payment-add" class="btn btn--secondary btn--sm">
+                        Agregar
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="btn-save-settings" class="btn btn--primary">
+                    Guardar configuración
+                  </button>
+                </form>
               </div>
-            </aside>
+            </div>
           </div>
 
-          <!-- Sección 2: Datos generales de la tienda -->
-          <div id="section-settings" class="hidden">
-            <div class="card" style="max-width: 680px;">
-              <h2 class="section-title">Datos generales de tu tienda</h2>
+          <!-- ====================================================
+               PESTAÑA 4 (APP NAV): GRÁFICOS
+               ==================================================== -->
+          <div id="nav-view-graphics" class="hidden">
+            <article class="card" style="max-width: 680px;">
+              <h1 class="section-title">Gráficos para Estados y Stories (1080×1920)</h1>
               <p class="section-desc">
-                Actualiza el nombre, enlace, número de WhatsApp, banner o medios de pago.
+                Genera piezas promocionales listas para publicar en WhatsApp e Instagram usando
+                tus colores, logo y productos.
               </p>
-
-              <div id="settings-error" class="alert alert--error hidden" style="margin-bottom: 16px;"></div>
-
-              <form id="form-edit-store" class="stack" novalidate>
-                <div class="field">
-                  <label for="edit-name" class="field__label">Nombre de la tienda</label>
-                  <input id="edit-name" type="text" class="input" maxlength="80" required />
-                </div>
-
-                <div class="field">
-                  <label for="edit-slug" class="field__label">Enlace (slug)</label>
-                  <div class="input-group">
-                    <span class="input-group__prefix" id="edit-origin-prefix">/</span>
-                    <input id="edit-slug" type="text" class="input" maxlength="48" required />
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label for="edit-whatsapp" class="field__label">WhatsApp de pedidos (Colombia)</label>
-                  <div class="input-group">
-                    <span class="input-group__prefix">🇨🇴 +57</span>
-                    <input
-                      id="edit-whatsapp"
-                      type="tel"
-                      inputmode="numeric"
-                      class="input"
-                      maxlength="12"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label for="edit-banner" class="field__label">Texto del banner informativo</label>
-                  <input id="edit-banner" type="text" class="input" maxlength="160" />
-                </div>
-
-                <div class="field">
-                  <span class="field__label">Medios de pago aceptados</span>
-                  <div id="edit-payments-chips" class="chips-list"></div>
-                  <div class="inline-add">
-                    <input
-                      id="edit-payment-input"
-                      type="text"
-                      class="input"
-                      placeholder="Agregar medio de pago..."
-                      maxlength="50"
-                    />
-                    <button type="button" id="edit-payment-add" class="btn btn--secondary btn--sm">
-                      Agregar
-                    </button>
-                  </div>
-                </div>
-
-                <button type="submit" id="btn-save-settings" class="btn btn--primary">
-                  Guardar configuración
-                </button>
-              </form>
-            </div>
+              <div class="alert alert--info">
+                Este generador Canvas 1080×1920 (con firma <em>"Creado con Tiendita · Desarrollado
+                por Nikofreelance"</em>) se habilitará en una próxima fase.
+              </div>
+            </article>
           </div>
         </section>
       </div>
     </main>
+
+    <!-- Navegación inferior estilo app móvil -->
+    <nav id="admin-bottom-nav" class="bottom-nav hidden" aria-label="Navegación principal del panel">
+      <div class="bottom-nav__inner">
+        <button type="button" class="bottom-nav__btn" data-nav="orders">
+          <span class="bottom-nav__icon" aria-hidden="true">🧾</span>
+          <span>Pedidos</span>
+        </button>
+        <button type="button" class="bottom-nav__btn is-active" data-nav="catalog">
+          <span class="bottom-nav__icon" aria-hidden="true">📦</span>
+          <span>Catálogo</span>
+        </button>
+        <button type="button" class="bottom-nav__btn" data-nav="brand">
+          <span class="bottom-nav__icon" aria-hidden="true">🎨</span>
+          <span>Marca</span>
+        </button>
+        <button type="button" class="bottom-nav__btn" data-nav="graphics">
+          <span class="bottom-nav__icon" aria-hidden="true">🖼️</span>
+          <span>Gráficos</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================================
+         MODAL: CREAR / EDITAR PRODUCTO
+         ======================================================== -->
+    <div id="modal-product" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-product-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h3 id="modal-product-title">Nuevo producto</h3>
+          <button type="button" id="btn-close-product-modal" class="icon-btn" aria-label="Cerrar modal">✕</button>
+        </div>
+
+        <div id="product-form-error" class="alert alert--error hidden" style="margin-bottom: 14px;"></div>
+
+        <form id="form-product" class="stack" novalidate>
+          <div class="field">
+            <label for="prod-name" class="field__label">Nombre del producto</label>
+            <input id="prod-name" type="text" class="input" placeholder="Ej. Mermelada de Arándano 250g" maxlength="90" required />
+          </div>
+
+          <div class="field">
+            <label for="prod-section" class="field__label">Sección</label>
+            <select id="prod-section" class="select"></select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="prod-price" class="field__label">Precio (COP)</label>
+              <div class="input-group">
+                <span class="input-group__prefix">$</span>
+                <input id="prod-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="20000" required />
+              </div>
+              <p id="prod-price-preview" class="field__hint">$0 COP</p>
+            </div>
+
+            <div class="field">
+              <label for="prod-stock" class="field__label">Inventario actual</label>
+              <input id="prod-stock" type="number" inputmode="numeric" min="0" step="1" class="input" value="10" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Foto del producto (1:1 · 600×600 WebP)</span>
+            <label class="logo-dropzone">
+              <input type="file" id="prod-image-input" accept="image/png,image/jpeg,image/webp" />
+              <strong>Toca para elegir foto</strong>
+              <p class="field__hint" style="margin-top: 4px;">Se recorta 1:1 y comprime a ≤ 150 KB</p>
+            </label>
+
+            <div id="prod-image-workspace" class="logo-workspace hidden">
+              <div class="checkerboard">
+                <img id="prod-image-preview" alt="Vista previa del producto" />
+              </div>
+              <div class="logo-controls">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                  <span id="prod-image-badge" class="meta-pill">600×600 WebP</span>
+                  <button type="button" id="btn-prod-clear-img" class="btn btn--ghost btn--sm">Quitar foto</button>
+                </div>
+                <label id="prod-remove-bg-row" class="switch-row">
+                  <span>Quitar fondo (BFS)</span>
+                  <input type="checkbox" id="prod-remove-bg" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <span>Producto visible en catálogo</span>
+            <input type="checkbox" id="prod-active" checked />
+          </label>
+
+          <button type="submit" id="btn-save-product" class="btn btn--primary btn--full">
+            Guardar producto
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         MODAL: CREAR / EDITAR COMBO ARMABLE
+         ======================================================== -->
+    <div id="modal-combo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-combo-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h3 id="modal-combo-title">Nuevo combo armable</h3>
+          <button type="button" id="btn-close-combo-modal" class="icon-btn" aria-label="Cerrar modal">✕</button>
+        </div>
+
+        <div id="combo-form-error" class="alert alert--error hidden" style="margin-bottom: 14px;"></div>
+
+        <form id="form-combo" class="stack" novalidate>
+          <div class="field">
+            <label for="combo-name" class="field__label">Nombre del combo</label>
+            <input id="combo-name" type="text" class="input" placeholder="Ej. Caja Navideña x3 Sabores" maxlength="90" required />
+          </div>
+
+          <div class="field">
+            <label for="combo-section" class="field__label">Sección</label>
+            <select id="combo-section" class="select"></select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="combo-base-price" class="field__label">Precio base (COP)</label>
+              <div class="input-group">
+                <span class="input-group__prefix">$</span>
+                <input id="combo-base-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="45000" required />
+              </div>
+              <p id="combo-price-preview" class="field__hint">$0 COP</p>
+            </div>
+
+            <div class="field">
+              <label for="combo-pick-count" class="field__label">Cantidad a elegir</label>
+              <input id="combo-pick-count" type="number" inputmode="numeric" min="1" max="50" step="1" class="input" value="3" required />
+              <p class="field__hint">Ej. 3 sabores</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="combo-fixed-items" class="field__label">Ítems fijos incluidos</label>
+            <input
+              id="combo-fixed-items"
+              type="text"
+              class="input"
+              placeholder="Ej. Incluye caja navideña + galletas de arroz"
+              maxlength="240"
+            />
+          </div>
+
+          <div class="field">
+            <label for="combo-package-limit" class="field__label">Tope de empaques disponibles (opcional)</label>
+            <input
+              id="combo-package-limit"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              class="input"
+              placeholder="Déjalo vacío si solo depende del stock de sabores"
+            />
+          </div>
+
+          <div class="field">
+            <span class="field__label">Productos elegibles y recargo por sabor especial (COP)</span>
+            <p class="field__hint">Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).</p>
+            <div id="combo-eligible-list" class="eligible-picker"></div>
+            <div id="combo-live-stock" class="alert alert--info" style="margin-top: 6px;">
+              Stock máximo real calculado: 0 combos
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Foto del combo (opcional · 600×600 WebP)</span>
+            <label class="logo-dropzone">
+              <input type="file" id="combo-image-input" accept="image/png,image/jpeg,image/webp" />
+              <strong>Toca para elegir foto del combo</strong>
+            </label>
+
+            <div id="combo-image-workspace" class="logo-workspace hidden">
+              <div class="checkerboard">
+                <img id="combo-image-preview" alt="Vista previa del combo" />
+              </div>
+              <div class="logo-controls">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                  <span id="combo-image-badge" class="meta-pill">600×600 WebP</span>
+                  <button type="button" id="btn-combo-clear-img" class="btn btn--ghost btn--sm">Quitar foto</button>
+                </div>
+                <label id="combo-remove-bg-row" class="switch-row">
+                  <span>Quitar fondo (BFS)</span>
+                  <input type="checkbox" id="combo-remove-bg" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <span>Combo visible en catálogo</span>
+            <input type="checkbox" id="combo-active" checked />
+          </label>
+
+          <button type="submit" id="btn-save-combo" class="btn btn--primary btn--full">
+            Guardar combo
+          </button>
+        </form>
+      </div>
+    </div>
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 

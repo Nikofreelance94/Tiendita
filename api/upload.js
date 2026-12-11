@@ -9,7 +9,7 @@ export const config = {
 };
 
 const MAX_IMAGE_BYTES = 200 * 1024; // Margen de seguridad (cliente comprime a <= 150KB WebP)
-const ALLOWED_FOLDERS = new Set(['logos', 'products', 'banners']);
+const ALLOWED_FOLDERS = new Set(['logos', 'products', 'combos', 'banners']);
 
 function isValidWebpBuffer(buf) {
   if (!buf || buf.length < 12) return false;

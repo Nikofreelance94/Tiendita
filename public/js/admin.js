@@ -1,11 +1,13 @@
 import { createBrandStudio } from './brandOnboarding.js';
+import { createCatalogManager } from './adminCatalog.js';
 
 const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
 
-// Referencias de header y vistas
+// Referencias de header y vistas principales
 const viewLoading = document.getElementById('view-loading');
 const viewOnboarding = document.getElementById('view-onboarding');
 const viewDashboard = document.getElementById('view-dashboard');
+const bottomNav = document.getElementById('admin-bottom-nav');
 
 const storeSwitcherWrap = document.getElementById('store-switcher-wrap');
 const storeSelector = document.getElementById('store-selector');
@@ -15,6 +17,15 @@ const btnViewStore = document.getElementById('btn-view-store');
 const btnSuperadmin = document.getElementById('btn-superadmin');
 const userEmailBadge = document.getElementById('user-email-badge');
 const btnLogout = document.getElementById('btn-logout');
+
+// Navegación inferior (Pedidos / Catálogo / Marca / Gráficos)
+const bottomNavButtons = Array.from(document.querySelectorAll('#admin-bottom-nav [data-nav]'));
+const navViews = {
+  orders: document.getElementById('nav-view-orders'),
+  catalog: document.getElementById('nav-view-catalog'),
+  brand: document.getElementById('nav-view-brand'),
+  graphics: document.getElementById('nav-view-graphics'),
+};
 
 // Onboarding / Crear tienda
 const onboardingTitle = document.getElementById('onboarding-title');
@@ -32,7 +43,7 @@ const createPaymentInput = document.getElementById('create-payment-input');
 const createPaymentAddBtn = document.getElementById('create-payment-add');
 const btnSubmitCreateStore = document.getElementById('btn-submit-create-store');
 
-// Sub-secciones del dashboard
+// Sub-secciones dentro de la pestaña Marca
 const adminTabButtons = Array.from(document.querySelectorAll('.admin-tab'));
 const sectionIdentity = document.getElementById('section-identity');
 const sectionSettings = document.getElementById('section-settings');
@@ -54,6 +65,7 @@ const toastEl = document.getElementById('toast');
 
 let stores = [];
 let activeStoreId = null;
+let activeMainNav = 'catalog';
 let createSlugTouched = false;
 let createPayments = [...DEFAULT_PAYMENTS];
 let editPayments = [...DEFAULT_PAYMENTS];
@@ -116,6 +128,30 @@ function getActiveStore() {
   return stores.find((s) => s.id === activeStoreId) || null;
 }
 
+function setActiveMainNav(target) {
+  if (!navViews[target]) return;
+  activeMainNav = target;
+  try {
+    localStorage.setItem('tiendita_admin_nav', target);
+  } catch {
+    // Ignorar
+  }
+
+  for (const [key, el] of Object.entries(navViews)) {
+    el.classList.toggle('hidden', key !== target);
+  }
+  for (const btn of bottomNavButtons) {
+    const isActive = btn.dataset.nav === target;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+for (const btn of bottomNavButtons) {
+  btn.addEventListener('click', () => setActiveMainNav(btn.dataset.nav));
+}
+
 const brandStudio = createBrandStudio({
   showToast,
   onStoreUpdated(updated) {
@@ -124,6 +160,8 @@ const brandStudio = createBrandStudio({
     syncHeaderStoreLink();
   },
 });
+
+const catalogManager = createCatalogManager({ showToast });
 
 function syncHeaderStoreLink() {
   const active = getActiveStore();
@@ -153,9 +191,10 @@ function populateSettingsForm(store) {
   editSlugInput.value = store.slug || '';
   editWhatsappInput.value = store.whatsapp_number || '';
   editBannerInput.value = store.banner_text || '';
-  editPayments = Array.isArray(store.payment_methods) && store.payment_methods.length > 0
-    ? [...store.payment_methods]
-    : [...DEFAULT_PAYMENTS];
+  editPayments =
+    Array.isArray(store.payment_methods) && store.payment_methods.length > 0
+      ? [...store.payment_methods]
+      : [...DEFAULT_PAYMENTS];
   renderEditPayments();
 }
 
@@ -173,7 +212,7 @@ function renderEditPayments() {
   });
 }
 
-function selectStore(storeId) {
+function selectStore(storeId, { initialNav } = {}) {
   activeStoreId = storeId;
   const store = getActiveStore();
   if (!store) return;
@@ -181,17 +220,25 @@ function selectStore(storeId) {
   try {
     localStorage.setItem('tiendita_active_store', store.id);
   } catch {
-    // Ignorar si storage está bloqueado
+    // Ignorar
   }
 
   renderStoreSelector();
   syncHeaderStoreLink();
   populateSettingsForm(store);
   brandStudio.loadStore(store);
+  catalogManager.loadStore(store);
 
   viewLoading.classList.add('hidden');
   viewOnboarding.classList.add('hidden');
   viewDashboard.classList.remove('hidden');
+  bottomNav.classList.remove('hidden');
+
+  if (initialNav) {
+    setActiveMainNav(initialNav);
+  } else {
+    setActiveMainNav(activeMainNav);
+  }
 }
 
 function showOnboardingView({ isAdditional = false } = {}) {
@@ -210,17 +257,18 @@ function showOnboardingView({ isAdditional = false } = {}) {
   } else {
     onboardingTitle.textContent = 'Crea tu primera Tiendita';
     onboardingSubtitle.textContent =
-      'Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo y paleta de colores.';
+      'Configura los datos básicos de tu negocio. Luego podrás personalizar tu logo, paleta y catálogo.';
     btnCancelNewStore.classList.add('hidden');
   }
 
   viewLoading.classList.add('hidden');
   viewDashboard.classList.add('hidden');
+  bottomNav.classList.add('hidden');
   viewOnboarding.classList.remove('hidden');
   createNameInput.focus();
 }
 
-// Eventos de navegación interna del Dashboard
+// Sub-navegación interna dentro de Marca (Identidad Visual vs Datos de la tienda)
 for (const tabBtn of adminTabButtons) {
   tabBtn.addEventListener('click', () => {
     const target = tabBtn.dataset.section;
@@ -267,7 +315,6 @@ createSlugInput.addEventListener('blur', () => {
   updateCreateUrlPreview();
 });
 
-// Agregar medios de pago (Onboarding)
 function addPaymentToList(inputEl, list, renderFn) {
   const val = inputEl.value.trim().slice(0, 50);
   if (!val) return;
@@ -343,8 +390,8 @@ formCreateStore.addEventListener('submit', async (e) => {
     }
 
     stores.push(data.store);
-    selectStore(data.store.id);
-    showToast('¡Tienda creada! Ahora personaliza tu identidad visual.', 'success');
+    selectStore(data.store.id, { initialNav: 'brand' });
+    showToast('¡Tienda creada! Personaliza tu marca o agrega productos en Catálogo.', 'success');
   } catch {
     onboardingError.textContent = 'Error de conexión al crear la tienda.';
     onboardingError.classList.remove('hidden');
@@ -423,6 +470,15 @@ btnLogout.addEventListener('click', async () => {
 async function bootstrap() {
   updateOriginLabels();
   renderCreatePayments();
+
+  try {
+    const savedNav = localStorage.getItem('tiendita_admin_nav');
+    if (savedNav && navViews[savedNav]) {
+      activeMainNav = savedNav;
+    }
+  } catch {
+    // Mantener default 'catalog'
+  }
 
   try {
     const meRes = await fetch('/api/auth/me', { credentials: 'same-origin' });

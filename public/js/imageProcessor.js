@@ -544,3 +544,54 @@ export async function processLogoSource(
     colors,
   };
 }
+
+/**
+ * Procesa una imagen de producto o combo en cliente:
+ * 1) Recorta al centro en proporción cuadrada 1:1 (600x600 px)
+ * 2) Si `removeBg` es true, aplica BFS flood-fill desde las esquinas
+ * 3) Comprime iterativamente a WebP garantizando peso <= 150 KB
+ */
+export async function processProductImage(
+  file,
+  { removeBg = false, tolerance = 32, maxBytes = DEFAULT_MAX_BYTES } = {}
+) {
+  if (!file || !file.type?.startsWith('image/')) {
+    throw new Error('Selecciona una foto válida (PNG, JPG o WebP).');
+  }
+
+  const TARGET_SIZE = 600;
+  const objectUrl = URL.createObjectURL(file);
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('No se pudo cargar la imagen seleccionada.'));
+      el.src = objectUrl;
+    });
+
+    const natW = img.naturalWidth || 1;
+    const natH = img.naturalHeight || 1;
+    const side = Math.min(natW, natH);
+    const sx = Math.floor((natW - side) / 2);
+    const sy = Math.floor((natH - side) / 2);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = TARGET_SIZE;
+    canvas.height = TARGET_SIZE;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, TARGET_SIZE, TARGET_SIZE);
+
+    if (removeBg) {
+      const squareData = ctx.getImageData(0, 0, TARGET_SIZE, TARGET_SIZE);
+      const cleaned = removeBackgroundBFS(squareData, tolerance);
+      ctx.putImageData(cleaned, 0, 0);
+    }
+
+    return compressCanvasToWebP(canvas, maxBytes);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
