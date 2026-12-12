@@ -593,20 +593,152 @@
           </div>
 
           <!-- ====================================================
-               PESTAÑA 4 (APP NAV): GRÁFICOS
+               PESTAÑA 4 (APP NAV): GRÁFICOS (FASE 5 — CANVAS 1080×1920)
                ==================================================== -->
-          <div id="nav-view-graphics" class="hidden">
-            <article class="card" style="max-width: 680px;">
-              <h1 class="section-title">Gráficos para Estados y Stories (1080×1920)</h1>
-              <p class="section-desc">
-                Genera piezas promocionales listas para publicar en WhatsApp e Instagram usando
-                tus colores, logo y productos.
-              </p>
-              <div class="alert alert--info">
-                Este generador Canvas 1080×1920 (con firma <em>"Creado con Tiendita · Desarrollado
-                por Nikofreelance"</em>) se habilitará en una próxima fase.
+          <div id="nav-view-graphics" class="studio-grid hidden">
+            <!-- Controles del estudio gráfico -->
+            <div class="stack">
+              <article class="card">
+                <h1 class="section-title">Estudio de Estados e Historias (1080×1920)</h1>
+                <p class="section-desc">
+                  Genera piezas listas para Estados de WhatsApp e Historias de Instagram usando tu
+                  identidad visual e inventario en vivo.
+                </p>
+
+                <div class="field" style="margin-bottom: 16px;">
+                  <span class="field__label">1. Elige una plantilla</span>
+                  <div id="graphics-template-selector" class="graphics-template-grid" role="radiogroup" aria-label="Plantillas gráficas">
+                    <button type="button" class="template-btn is-selected" data-template="menu" role="radio" aria-checked="true">
+                      <span class="template-btn__title">📋 Menú de hoy</span>
+                      <span class="template-btn__sub">Productos y combos con stock</span>
+                    </button>
+                    <button type="button" class="template-btn" data-template="urgency" role="radio" aria-checked="false">
+                      <span class="template-btn__title">⚡ Últimas unidades</span>
+                      <span class="template-btn__sub">Urgencia con contador gigante</span>
+                    </button>
+                    <button type="button" class="template-btn" data-template="featured" role="radio" aria-checked="false">
+                      <span class="template-btn__title">⭐ Destacado / Promo</span>
+                      <span class="template-btn__sub">Foto grande + precio protagonista</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="stack" style="gap: 14px;">
+                  <div class="field">
+                    <label for="gfx-title" class="field__label">Título de la pieza</label>
+                    <input id="gfx-title" type="text" class="input" maxlength="60" value="Menú de hoy" />
+                  </div>
+
+                  <!-- Control exclusivo Plantilla 2: Umbral -->
+                  <div id="gfx-urgency-wrap" class="range-row hidden">
+                    <div class="range-row__top">
+                      <label for="gfx-urgency-threshold">Mostrar productos con stock ≤</label>
+                      <strong id="gfx-urgency-threshold-val">5 unidades</strong>
+                    </div>
+                    <input id="gfx-urgency-threshold" type="range" min="1" max="20" step="1" value="5" />
+                  </div>
+
+                  <!-- Control exclusivo Plantilla 3: Producto o Combo destacado -->
+                  <div id="gfx-featured-wrap" class="field hidden">
+                    <label for="gfx-featured-select" class="field__label">Producto o combo a destacar</label>
+                    <select id="gfx-featured-select" class="select"></select>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Modo Fondo Propio (Canva) -->
+              <article class="card">
+                <div class="switch-row" style="margin-bottom: 10px;">
+                  <div>
+                    <h2 class="section-title" style="font-size: 1.15rem;">2. Modo Fondo Propio (Canva)</h2>
+                    <p class="field__hint">
+                      Sube una plantilla vertical 1080×1920. Por defecto solo vive en la memoria de
+                      tu navegador (0 KB en la nube).
+                    </p>
+                  </div>
+                  <input type="checkbox" id="gfx-canva-toggle" />
+                </div>
+
+                <div id="gfx-canva-controls" class="stack hidden" style="gap: 14px; margin-top: 14px;">
+                  <label class="logo-dropzone">
+                    <input type="file" id="gfx-canva-file" accept="image/png,image/jpeg,image/webp" />
+                    <strong>Toca para elegir tu fondo de Canva (9:16)</strong>
+                    <p class="field__hint" style="margin-top: 4px;">
+                      Se procesa localmente en memoria sin consumir Vercel Blob
+                    </p>
+                  </label>
+
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                    <span id="gfx-canva-status" class="meta-pill">Sin fondo cargado</span>
+                    <button type="button" id="btn-gfx-save-canva" class="btn btn--secondary btn--sm hidden">
+                      Guardar como fondo activo de la tienda
+                    </button>
+                    <button type="button" id="btn-gfx-clear-canva" class="btn btn--ghost btn--sm hidden">
+                      Quitar fondo
+                    </button>
+                  </div>
+
+                  <div class="field">
+                    <span class="field__label">Estilo de tarjeta sobre tu fondo</span>
+                    <div id="gfx-card-style" class="segmented-2">
+                      <button type="button" class="is-active" data-style="glass">Glass (Translúcido)</button>
+                      <button type="button" data-style="solid">Sólido (Marca)</button>
+                    </div>
+                  </div>
+
+                  <div class="range-row">
+                    <div class="range-row__top">
+                      <label for="gfx-card-opacity">Opacidad de la tarjeta</label>
+                      <strong id="gfx-card-opacity-val">84%</strong>
+                    </div>
+                    <input id="gfx-card-opacity" type="range" min="25" max="100" step="1" value="84" />
+                  </div>
+
+                  <div class="range-row">
+                    <div class="range-row__top">
+                      <label for="gfx-card-offset">Posición vertical</label>
+                      <strong id="gfx-card-offset-val">Centrado</strong>
+                    </div>
+                    <input id="gfx-card-offset" type="range" min="-220" max="220" step="10" value="0" />
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Vista previa escalada a pantalla móvil -->
+            <aside class="preview-sticky" aria-label="Vista previa 1080x1920">
+              <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                  <strong style="font-size: 0.95rem;">Vista previa 1080×1920</strong>
+                  <label class="field__hint" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <input type="checkbox" id="gfx-show-guides" />
+                    <span>Ver zonas seguras</span>
+                  </label>
+                </div>
+
+                <div class="story-stage">
+                  <canvas id="story-canvas" width="1080" height="1920"></canvas>
+                  <div id="safe-guide-top" class="safe-zone-guide safe-zone-guide--top hidden">
+                    Zona interfaz superior (180px)
+                  </div>
+                  <div id="safe-guide-bottom" class="safe-zone-guide safe-zone-guide--bottom hidden">
+                    Zona respuesta inferior (220px)
+                  </div>
+                </div>
+
+                <div class="graphics-actions">
+                  <button type="button" id="btn-gfx-download" class="btn btn--secondary btn--full">
+                    ⬇ Descargar PNG
+                  </button>
+                  <button type="button" id="btn-gfx-share" class="btn btn--primary btn--full">
+                    📤 Compartir directo
+                  </button>
+                </div>
+                <p class="field__hint" style="text-align: center; margin-top: 8px;">
+                  Resolución real 1080×1920 px · Lista para WhatsApp e Instagram.
+                </p>
               </div>
-            </article>
+            </aside>
           </div>
         </section>
       </div>

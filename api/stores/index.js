@@ -1,6 +1,7 @@
 import { getDb } from '../_lib/db.js';
 import { getSession, readJsonBody, sendJson } from '../_lib/auth.js';
 import { validateSlug } from '../_lib/reservedSlugs.js';
+import { deleteBlobIfManaged } from '../_lib/storeAccess.js';
 
 const VALID_ARCHETYPES = new Set(['artesanal', 'minimal', 'vibrante', 'pastel']);
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -124,6 +125,7 @@ export default async function handler(req, res) {
           banner_text,
           payment_methods,
           brand_theme,
+          canva_bg_url,
           plan,
           max_products,
           daily_ai_limit,
@@ -206,6 +208,7 @@ export default async function handler(req, res) {
             banner_text,
             payment_methods,
             brand_theme,
+            canva_bg_url,
             plan,
             max_products,
             daily_ai_limit,
@@ -251,6 +254,7 @@ export default async function handler(req, res) {
       let nextBanner = current.banner_text;
       let nextPayments = current.payment_methods;
       let nextTheme = sanitizeBrandTheme(current.brand_theme, DEFAULT_THEME);
+      let nextCanvaBgUrl = current.canva_bg_url || '';
       let nextIsActive = current.is_active;
 
       if (body.name !== undefined) {
@@ -315,6 +319,13 @@ export default async function handler(req, res) {
         nextTheme = { ...nextTheme, logo_url: nextLogo };
       }
 
+      if (body.canva_bg_url !== undefined) {
+        nextCanvaBgUrl =
+          typeof body.canva_bg_url === 'string' && /^https?:\/\//.test(body.canva_bg_url.trim())
+            ? body.canva_bg_url.trim()
+            : '';
+      }
+
       if (typeof body.is_active === 'boolean') {
         nextIsActive = body.is_active;
       }
@@ -328,6 +339,7 @@ export default async function handler(req, res) {
           banner_text = ${nextBanner},
           payment_methods = ${JSON.stringify(nextPayments)}::jsonb,
           brand_theme = ${JSON.stringify(nextTheme)}::jsonb,
+          canva_bg_url = ${nextCanvaBgUrl},
           is_active = ${nextIsActive}
         WHERE id = ${storeId} AND owner_id = ${session.userId}
         RETURNING
@@ -339,6 +351,7 @@ export default async function handler(req, res) {
           banner_text,
           payment_methods,
           brand_theme,
+          canva_bg_url,
           plan,
           max_products,
           daily_ai_limit,
@@ -346,6 +359,10 @@ export default async function handler(req, res) {
           is_active,
           created_at
       `;
+
+      if (current.canva_bg_url && current.canva_bg_url !== nextCanvaBgUrl) {
+        await deleteBlobIfManaged(current.canva_bg_url);
+      }
 
       return sendJson(res, 200, { store: updated[0] });
     }

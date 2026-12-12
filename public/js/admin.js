@@ -1,6 +1,7 @@
 import { createBrandStudio } from './brandOnboarding.js';
 import { createCatalogManager } from './adminCatalog.js';
 import { createOrdersManager } from './adminOrders.js';
+import { createGraphicsStudio } from './adminGraphics.js';
 
 const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
 
@@ -155,6 +156,9 @@ for (const btn of bottomNavButtons) {
     setActiveMainNav(target);
     if (target === 'orders') {
       ordersManager.reload();
+    } else if (target === 'graphics') {
+      const active = getActiveStore();
+      if (active) graphicsStudio.refresh(active);
     }
   });
 }
@@ -165,16 +169,27 @@ const brandStudio = createBrandStudio({
     stores = stores.map((s) => (s.id === updated.id ? updated : s));
     renderStoreSelector();
     syncHeaderStoreLink();
+    graphicsStudio.refresh(updated);
   },
 });
 
 const catalogManager = createCatalogManager({ showToast });
 
+const graphicsStudio = createGraphicsStudio({
+  showToast,
+  onStoreUpdated(updated) {
+    stores = stores.map((s) => (s.id === updated.id ? updated : s));
+  },
+});
+
 const ordersManager = createOrdersManager({
   showToast,
   async onInventoryChanged() {
     const active = getActiveStore();
-    if (active) await catalogManager.loadStore(active);
+    if (active) {
+      await catalogManager.loadStore(active);
+      await graphicsStudio.refresh(active);
+    }
   },
   onGoToCatalog() {
     setActiveMainNav('catalog');
@@ -247,6 +262,7 @@ function selectStore(storeId, { initialNav } = {}) {
   brandStudio.loadStore(store);
   catalogManager.loadStore(store);
   ordersManager.loadStore(store);
+  graphicsStudio.loadStore(store);
 
   viewLoading.classList.add('hidden');
   viewOnboarding.classList.add('hidden');

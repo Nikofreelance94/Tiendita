@@ -1445,3 +1445,131 @@
 .btn--danger-outline:hover:not(:disabled) {
   background: var(--danger-soft);
 }
+
+/* ========================================================
+   FASE 5 — Estudio de Gráficos Canvas 1080×1920 (9:16)
+   ======================================================== */
+
+.graphics-template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .graphics-template-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.template-btn {
+  text-align: left;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px;
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.template-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.template-btn.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.template-btn__title {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.template-btn__sub {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.story-stage {
+  position: relative;
+  width: 100%;
+  max-width: 330px;
+  margin-inline: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  background: #1c1917;
+}
+
+.story-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Guías opcionales de zonas seguras (solo UI, jamás salen en el PNG) */
+.safe-zone-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: rgba(220, 38, 38, 0.16);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.safe-zone-guide--top {
+  top: 0;
+  height: 9.375%; /* 180 / 1920 */
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.85);
+}
+
+.safe-zone-guide--bottom {
+  bottom: 0;
+  height: 11.458%; /* 220 / 1920 */
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.85);
+}
+
+.graphics-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.segmented-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface-muted);
+  border-radius: 12px;
+}
+
+.segmented-2 button {
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.segmented-2 button.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}

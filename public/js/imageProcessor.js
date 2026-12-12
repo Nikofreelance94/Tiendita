@@ -595,3 +595,56 @@ export async function processProductImage(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+/**
+ * Procesa un fondo vertical propio (Canva 9:16) para guardado opcional en Vercel Blob:
+ * Recorta en cover 9:16 (1080x1920) y comprime a WebP <= 150 KB.
+ */
+export async function processCanvaBackground(file, { maxBytes = DEFAULT_MAX_BYTES } = {}) {
+  if (!file || !file.type?.startsWith('image/')) {
+    throw new Error('Selecciona una imagen válida para el fondo (PNG, JPG o WebP).');
+  }
+
+  const TARGET_W = 1080;
+  const TARGET_H = 1920;
+  const objectUrl = URL.createObjectURL(file);
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('No se pudo leer la imagen de fondo.'));
+      el.src = objectUrl;
+    });
+
+    const natW = img.naturalWidth || 1;
+    const natH = img.naturalHeight || 1;
+    const targetRatio = TARGET_W / TARGET_H;
+    const srcRatio = natW / natH;
+
+    let sx = 0;
+    let sy = 0;
+    let sw = natW;
+    let sh = natH;
+
+    if (srcRatio > targetRatio) {
+      sw = Math.round(natH * targetRatio);
+      sx = Math.floor((natW - sw) / 2);
+    } else {
+      sh = Math.round(natW / targetRatio);
+      sy = Math.floor((natH - sh) / 2);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = TARGET_W;
+    canvas.height = TARGET_H;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, TARGET_W, TARGET_H);
+
+    return compressCanvasToWebP(canvas, maxBytes);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
