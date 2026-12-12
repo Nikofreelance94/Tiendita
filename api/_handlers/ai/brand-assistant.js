@@ -1,7 +1,7 @@
-import { readJsonBody, sendJson } from '../_lib/auth.js';
-import { getQueryParam, requireOwnedStore } from '../_lib/storeAccess.js';
-import { checkAndConsumeAiQuota, getAiQuotaStatus, refundAiQuotaLog } from '../_lib/aiQuota.js';
-import { callGeminiJson, getGeminiConfig } from '../_lib/gemini.js';
+import { readJsonBody, sendJson } from '../../_lib/auth.js';
+import { getQueryParam, requireOwnedStore } from '../../_lib/storeAccess.js';
+import { checkAndConsumeAiQuota, getAiQuotaStatus, refundAiQuotaLog } from '../../_lib/aiQuota.js';
+import { callGeminiJson, getGeminiConfig } from '../../_lib/gemini.js';
 
 const VALID_ARCHETYPES = new Set(['artesanal', 'minimal', 'vibrante', 'pastel']);
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;

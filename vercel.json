@@ -3,6 +3,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/orders",
+      "destination": "/api/orders/list"
+    },
+    {
       "source": "/",
       "destination": "/index.html"
     },

@@ -1,6 +1,6 @@
-import { withTransaction } from '../_lib/db.js';
-import { readJsonBody, sendJson } from '../_lib/auth.js';
-import { isUuid, requireOwnedStore } from '../_lib/storeAccess.js';
+import { withTransaction } from '../../_lib/db.js';
+import { readJsonBody, sendJson } from '../../_lib/auth.js';
+import { isUuid, requireOwnedStore } from '../../_lib/storeAccess.js';
 
 /**
  * Hook limpio preparado para Fase 7 (sincronización opcional hacia Google Sheets / Apps Script).

@@ -1,11 +1,11 @@
-import { getDb } from '../_lib/db.js';
+import { getDb } from '../../_lib/db.js';
 import {
   hashToken,
   normalizeEmail,
   resolveRoleForEmail,
   setSessionCookie,
   signSessionToken,
-} from '../_lib/auth.js';
+} from '../../_lib/auth.js';
 
 function redirect(res, location) {
   res.statusCode = 302;

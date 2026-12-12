@@ -1,7 +1,7 @@
-import { readJsonBody, sendJson } from '../_lib/auth.js';
-import { requireOwnedStore } from '../_lib/storeAccess.js';
-import { checkAndConsumeAiQuota, refundAiQuotaLog } from '../_lib/aiQuota.js';
-import { callGeminiJson, getGeminiConfig } from '../_lib/gemini.js';
+import { readJsonBody, sendJson } from '../../_lib/auth.js';
+import { requireOwnedStore } from '../../_lib/storeAccess.js';
+import { checkAndConsumeAiQuota, refundAiQuotaLog } from '../../_lib/aiQuota.js';
+import { callGeminiJson, getGeminiConfig } from '../../_lib/gemini.js';
 
 const GOALS = {
   lanzamiento: 'Lanzamiento / apertura de tanda disponible hoy',

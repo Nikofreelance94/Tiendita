@@ -1,4 +1,4 @@
-import { getDb } from '../_lib/db.js';
+import { getDb } from '../../_lib/db.js';
 import {
   hashPassword,
   isValidEmail,
@@ -9,7 +9,7 @@ import {
   setSessionCookie,
   signSessionToken,
   verifyPassword,
-} from '../_lib/auth.js';
+} from '../../_lib/auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

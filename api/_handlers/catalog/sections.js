@@ -1,5 +1,5 @@
-import { readJsonBody, sendJson } from '../_lib/auth.js';
-import { getQueryParam, isUuid, requireOwnedStore } from '../_lib/storeAccess.js';
+import { readJsonBody, sendJson } from '../../_lib/auth.js';
+import { getQueryParam, isUuid, requireOwnedStore } from '../../_lib/storeAccess.js';
 
 export default async function handler(req, res) {
   try {

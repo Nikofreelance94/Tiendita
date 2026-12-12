@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { getDb } from '../_lib/db.js';
+import { getDb } from '../../_lib/db.js';
 import {
   generateMagicToken,
   hashToken,
@@ -8,7 +8,7 @@ import {
   readJsonBody,
   resolveRoleForEmail,
   sendJson,
-} from '../_lib/auth.js';
+} from '../../_lib/auth.js';
 
 function getAppUrl(req) {
   if (process.env.APP_URL) {

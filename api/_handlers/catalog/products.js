@@ -1,11 +1,11 @@
-import { readJsonBody, sendJson } from '../_lib/auth.js';
+import { readJsonBody, sendJson } from '../../_lib/auth.js';
 import {
   deleteBlobIfManaged,
   getQueryParam,
   isUuid,
   requireOwnedStore,
   resolveOwnedSectionId,
-} from '../_lib/storeAccess.js';
+} from '../../_lib/storeAccess.js';
 
 function parseNonNegInt(raw, fallback = null) {
   if (raw === undefined || raw === null || raw === '') return fallback;

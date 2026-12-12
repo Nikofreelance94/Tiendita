@@ -1,5 +1,5 @@
-import { sendJson } from '../_lib/auth.js';
-import { getQueryParam, requireOwnedStore } from '../_lib/storeAccess.js';
+import { sendJson } from '../../_lib/auth.js';
+import { getQueryParam, requireOwnedStore } from '../../_lib/storeAccess.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_STATUS = new Set(['pending', 'confirmed', 'cancelled']);
