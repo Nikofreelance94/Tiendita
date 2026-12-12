@@ -1,7 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 let lastMtimeMs = 0;
+
+function findLocalEnvPath() {
+  const fromModule = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '.env.local'
+  );
+  if (fs.existsSync(fromModule)) return fromModule;
+
+  const fromCwd = path.resolve(process.cwd(), '.env.local');
+  if (fs.existsSync(fromCwd)) return fromCwd;
+
+  return null;
+}
 
 /**
  * Carga (y recarga si cambió en disco) las variables de `.env.local` en desarrollo local.
@@ -13,8 +29,8 @@ export function loadLocalEnv() {
   }
 
   try {
-    const envPath = path.resolve(process.cwd(), '.env.local');
-    if (!fs.existsSync(envPath)) return;
+    const envPath = findLocalEnvPath();
+    if (!envPath) return;
 
     const stat = fs.statSync(envPath);
     if (stat.mtimeMs === lastMtimeMs) return;

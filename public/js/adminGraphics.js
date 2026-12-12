@@ -10,7 +10,7 @@ const DEFAULT_TITLES = {
 /**
  * Controlador de la pestaña Gráficos (Motor Canvas 1080×1920 + Modo Fondo Propio Canva).
  */
-export function createGraphicsStudio({ showToast, onStoreUpdated }) {
+export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdated }) {
   const canvas = document.getElementById('story-canvas');
   const templateBtns = Array.from(
     document.querySelectorAll('#graphics-template-selector [data-template]')
@@ -41,6 +41,14 @@ export function createGraphicsStudio({ showToast, onStoreUpdated }) {
   const safeGuideBottom = document.getElementById('safe-guide-bottom');
   const btnDownload = document.getElementById('btn-gfx-download');
   const btnShare = document.getElementById('btn-gfx-share');
+
+  // Copywriter con Gemini IA (Fase 6)
+  const aiCopyQuotaEl = document.getElementById('ai-copy-quota');
+  const aiCopyErrorEl = document.getElementById('ai-copy-error');
+  const aiCopyGoalSelect = document.getElementById('ai-copy-goal');
+  const aiCopyChannelSelect = document.getElementById('ai-copy-channel');
+  const btnAiCopyRun = document.getElementById('btn-ai-copy-run');
+  const aiCopiesListEl = document.getElementById('ai-copies-list');
 
   let currentStore = null;
   let products = [];
@@ -430,6 +438,104 @@ export function createGraphicsStudio({ showToast, onStoreUpdated }) {
     }
   });
 
+  // Copywriter Dinámico con Gemini IA
+  function setQuotaDisplay(quota) {
+    if (!aiCopyQuotaEl || !quota) return;
+    aiCopyQuotaEl.textContent = `${quota.remaining} / ${quota.limit} hoy`;
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+
+  if (btnAiCopyRun) {
+    btnAiCopyRun.addEventListener('click', async () => {
+      if (!currentStore) return;
+      aiCopyErrorEl.classList.add('hidden');
+      btnAiCopyRun.disabled = true;
+      const orig = btnAiCopyRun.textContent;
+      btnAiCopyRun.textContent = 'Redactando con tu inventario real...';
+
+      try {
+        const res = await fetch('/api/ai/copywriter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            storeId: currentStore.id,
+            goal: aiCopyGoalSelect.value,
+            channel: aiCopyChannelSelect.value,
+          }),
+        });
+        const data = await res.json();
+
+        if (data.quota) {
+          setQuotaDisplay(data.quota);
+          if (typeof onAiQuotaUpdated === 'function') onAiQuotaUpdated(data.quota);
+        }
+
+        if (!res.ok) {
+          aiCopyErrorEl.textContent = data.error || 'No se pudieron generar los textos.';
+          aiCopyErrorEl.classList.remove('hidden');
+          return;
+        }
+
+        aiCopiesListEl.innerHTML = '';
+        (data.copies || []).forEach((copyText, idx) => {
+          const card = document.createElement('div');
+          card.className = 'ai-copy-card';
+
+          const head = document.createElement('div');
+          head.className = 'ai-copy-card__head';
+          const label = document.createElement('strong');
+          label.style.fontSize = '0.8rem';
+          label.textContent = `Opción ${idx + 1}`;
+
+          const btnCopy = document.createElement('button');
+          btnCopy.type = 'button';
+          btnCopy.className = 'btn btn--secondary btn--sm';
+          btnCopy.textContent = '📋 Copiar texto';
+          btnCopy.addEventListener('click', async () => {
+            try {
+              await copyTextToClipboard(copyText);
+              showToast(`Opción ${idx + 1} copiada al portapapeles.`, 'success');
+            } catch {
+              showToast('No se pudo copiar el texto automáticamente.', 'error');
+            }
+          });
+
+          head.append(label, btnCopy);
+
+          const p = document.createElement('p');
+          p.className = 'ai-copy-card__text';
+          p.textContent = copyText;
+
+          card.append(head, p);
+          aiCopiesListEl.appendChild(card);
+        });
+
+        aiCopiesListEl.classList.remove('hidden');
+      } catch {
+        aiCopyErrorEl.textContent = 'Error de conexión al generar textos con IA.';
+        aiCopyErrorEl.classList.remove('hidden');
+      } finally {
+        btnAiCopyRun.disabled = false;
+        btnAiCopyRun.textContent = orig;
+      }
+    });
+  }
+
   // Cargar datos frescos de la tienda y renderizar
   async function refreshData(store) {
     if (store) currentStore = store;
@@ -466,9 +572,15 @@ export function createGraphicsStudio({ showToast, onStoreUpdated }) {
       const hasSavedBg = Boolean(store?.canva_bg_url);
       canvaToggle.checked = hasSavedBg;
       canvaControls.classList.toggle('hidden', !hasSavedBg);
+      if (aiCopiesListEl) {
+        aiCopiesListEl.innerHTML = '';
+        aiCopiesListEl.classList.add('hidden');
+      }
+      if (aiCopyErrorEl) aiCopyErrorEl.classList.add('hidden');
 
       await refreshData(store);
     },
+    setQuotaDisplay,
     async refresh(store) {
       await refreshData(store);
     },

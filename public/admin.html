@@ -445,6 +445,64 @@
                   </div>
                 </article>
 
+                <!-- Asistente de Identidad con Gemini IA (Fase 6) -->
+                <details id="ai-brand-details" class="ai-details">
+                  <summary>
+                    <span>✨ Optimizar identidad con IA</span>
+                    <span id="ai-brand-quota" class="meta-pill">10 / 10 hoy</span>
+                  </summary>
+                  <div class="ai-details__body">
+                    <p class="field__hint">
+                      Gemini armoniza tus colores con contraste legible WCAG AA, recomienda el mejor
+                      arquetipo y redacta un banner para tu catálogo.
+                    </p>
+
+                    <div id="ai-brand-error" class="alert alert--error hidden"></div>
+
+                    <div class="field">
+                      <label for="ai-business-type" class="field__label">¿Qué vendes? (rubro)</label>
+                      <input
+                        id="ai-business-type"
+                        type="text"
+                        class="input"
+                        placeholder="Ej. Mermeladas artesanales bajas en azúcar"
+                        maxlength="140"
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label for="ai-brand-personality" class="field__label">Personalidad de tu marca</label>
+                      <input
+                        id="ai-brand-personality"
+                        type="text"
+                        class="input"
+                        placeholder="Ej. Cercana, natural y artesanal"
+                        maxlength="140"
+                      />
+                    </div>
+
+                    <button type="button" id="btn-ai-brand-run" class="btn btn--primary btn--sm">
+                      ✨ Generar propuesta con IA
+                    </button>
+
+                    <div id="ai-brand-result" class="ai-suggestion-box hidden">
+                      <div id="ai-brand-swatches" class="ai-swatches"></div>
+                      <p id="ai-brand-rationale" class="field__hint" style="color: var(--ink);"></p>
+                      <div style="font-size: 0.84rem;">
+                        <strong>Banner sugerido:</strong>
+                        <span id="ai-brand-banner-text"></span>
+                      </div>
+                      <label class="switch-row" style="font-size: 0.82rem;">
+                        <span>Aplicar también el texto de banner sugerido</span>
+                        <input type="checkbox" id="ai-apply-banner-toggle" checked />
+                      </label>
+                      <button type="button" id="btn-ai-brand-apply" class="btn btn--secondary btn--sm">
+                        Aplicar sugerencia en 1 clic
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
                 <article class="card">
                   <h2 class="section-title">3. Arquetipo visual</h2>
                   <p class="section-desc">
@@ -738,6 +796,48 @@
                   Resolución real 1080×1920 px · Lista para WhatsApp e Instagram.
                 </p>
               </div>
+
+              <!-- Módulo Copywriter con Gemini IA (Fase 6) -->
+              <article class="card" style="margin-top: 16px;" aria-labelledby="ai-copy-title">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                  <h2 id="ai-copy-title" class="section-title" style="font-size: 1.12rem; margin: 0;">
+                    ✨ Generar texto para publicar con IA
+                  </h2>
+                  <span id="ai-copy-quota" class="meta-pill">10 / 10 hoy</span>
+                </div>
+                <p class="field__hint" style="margin-bottom: 14px;">
+                  Redacta 3 variaciones naturales en español colombiano usando tu inventario real
+                  y tu enlace público.
+                </p>
+
+                <div id="ai-copy-error" class="alert alert--error hidden" style="margin-bottom: 12px;"></div>
+
+                <div class="form-grid-2" style="margin-bottom: 12px;">
+                  <div class="field">
+                    <label for="ai-copy-goal" class="field__label">Objetivo</label>
+                    <select id="ai-copy-goal" class="select">
+                      <option value="lanzamiento">Lanzamiento / Hoy</option>
+                      <option value="urgencia">Urgencia (últimas uds)</option>
+                      <option value="promo_combo">Promo de combos</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="ai-copy-channel" class="field__label">Canal</label>
+                    <select id="ai-copy-channel" class="select">
+                      <option value="whatsapp_estado">Estado WhatsApp</option>
+                      <option value="instagram_story">Historia Instagram</option>
+                      <option value="difusion_whatsapp">Difusión WhatsApp</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-ai-copy-run" class="btn btn--primary btn--full">
+                  ✨ Generar 3 textos con IA
+                </button>
+
+                <div id="ai-copies-list" class="ai-copies-list hidden"></div>
+              </article>
             </aside>
           </div>
         </section>

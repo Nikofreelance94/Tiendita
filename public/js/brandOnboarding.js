@@ -46,7 +46,7 @@ function ensureArchetypeFonts(archetypeId) {
 /**
  * Inicializa el módulo de Identidad Visual (Logo BFS + Paleta 3 colores + 4 Arquetipos + Vista Previa en Vivo).
  */
-export function createBrandStudio({ onStoreUpdated, showToast }) {
+export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast }) {
   // Controles de logo
   const dropzone = document.getElementById('logo-dropzone');
   const fileInput = document.getElementById('logo-file-input');
@@ -89,6 +89,19 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
   // Botón guardar identidad
   const btnSaveIdentity = document.getElementById('btn-save-identity');
 
+  // Asistente de Identidad con Gemini IA (Fase 6)
+  const aiBrandQuotaEl = document.getElementById('ai-brand-quota');
+  const aiBrandErrorEl = document.getElementById('ai-brand-error');
+  const aiBusinessTypeInput = document.getElementById('ai-business-type');
+  const aiPersonalityInput = document.getElementById('ai-brand-personality');
+  const btnAiBrandRun = document.getElementById('btn-ai-brand-run');
+  const aiBrandResultEl = document.getElementById('ai-brand-result');
+  const aiBrandSwatchesEl = document.getElementById('ai-brand-swatches');
+  const aiBrandRationaleEl = document.getElementById('ai-brand-rationale');
+  const aiBrandBannerTextEl = document.getElementById('ai-brand-banner-text');
+  const aiApplyBannerToggle = document.getElementById('ai-apply-banner-toggle');
+  const btnAiBrandApply = document.getElementById('btn-ai-brand-apply');
+
   let currentStore = null;
   let loadedSource = null; // Imagen original cargada en memoria para re-procesar tolerancia en vivo
   let pendingLogoBlob = null; // WebP listo para subir a Vercel Blob
@@ -96,6 +109,8 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
   let lastExtractedColors = null;
   let logoRemovedByUser = false;
   let reprocessTimer = null;
+  let pendingAiSuggestion = null;
+  let pendingBannerText = null;
 
   const state = {
     archetype: 'artesanal',
@@ -148,7 +163,7 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
     );
 
     const bannerText =
-      (currentStore.banner_text || '').trim() ||
+      (pendingBannerText !== null ? pendingBannerText : currentStore.banner_text || '').trim() ||
       'Pedidos rápidos por WhatsApp · Atención personalizada';
     previewBanner.textContent = bannerText;
 
@@ -347,14 +362,19 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
         logo_url: finalLogoUrl || '',
       };
 
+      const updatePayload = {
+        id: currentStore.id,
+        brand_theme: brandTheme,
+      };
+      if (pendingBannerText !== null) {
+        updatePayload.banner_text = pendingBannerText;
+      }
+
       const res = await fetch('/api/stores', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({
-          id: currentStore.id,
-          brand_theme: brandTheme,
-        }),
+        body: JSON.stringify(updatePayload),
       });
       const data = await res.json();
 
@@ -364,6 +384,7 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
 
       pendingLogoBlob = null;
       pendingLogoDataUrl = null;
+      pendingBannerText = null;
       logoRemovedByUser = false;
       state.logoUrl = data.store.brand_theme?.logo_url || null;
 
@@ -377,6 +398,124 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
     }
   });
 
+  // Asistente de Identidad con Gemini IA
+  function setQuotaDisplay(quota) {
+    if (!aiBrandQuotaEl || !quota) return;
+    aiBrandQuotaEl.textContent = `${quota.remaining} / ${quota.limit} hoy`;
+  }
+
+  async function fetchAiQuota(storeId) {
+    try {
+      const res = await fetch(`/api/ai/brand-assistant?storeId=${encodeURIComponent(storeId)}`, {
+        credentials: 'same-origin',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.quota) {
+        setQuotaDisplay(data.quota);
+        if (typeof onAiQuotaUpdated === 'function') onAiQuotaUpdated(data.quota);
+      }
+    } catch {
+      // Silencioso
+    }
+  }
+
+  if (btnAiBrandRun) {
+    btnAiBrandRun.addEventListener('click', async () => {
+      if (!currentStore) return;
+      aiBrandErrorEl.classList.add('hidden');
+      const businessType = aiBusinessTypeInput.value.trim();
+      const brandPersonality = aiPersonalityInput.value.trim();
+
+      if (businessType.length < 3) {
+        aiBrandErrorEl.textContent = 'Escribe brevemente qué vendes (mínimo 3 caracteres).';
+        aiBrandErrorEl.classList.remove('hidden');
+        aiBusinessTypeInput.focus();
+        return;
+      }
+
+      btnAiBrandRun.disabled = true;
+      const orig = btnAiBrandRun.textContent;
+      btnAiBrandRun.textContent = 'Consultando a Gemini...';
+
+      try {
+        const res = await fetch('/api/ai/brand-assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            storeId: currentStore.id,
+            businessType,
+            brandPersonality,
+            colors: state.colors,
+          }),
+        });
+        const data = await res.json();
+
+        if (data.quota) {
+          setQuotaDisplay(data.quota);
+          if (typeof onAiQuotaUpdated === 'function') onAiQuotaUpdated(data.quota);
+        }
+
+        if (!res.ok) {
+          aiBrandErrorEl.textContent = data.error || 'No se pudo generar la propuesta de IA.';
+          aiBrandErrorEl.classList.remove('hidden');
+          return;
+        }
+
+        pendingAiSuggestion = data;
+        aiBrandSwatchesEl.innerHTML = '';
+        const swatches = [
+          { label: 'Primario', hex: data.primary },
+          { label: 'Secundario', hex: data.secondary },
+          { label: 'Acento', hex: data.accent },
+        ];
+        for (const s of swatches) {
+          const item = document.createElement('span');
+          item.className = 'ai-swatch';
+          item.innerHTML = `<span class="ai-swatch__dot" style="background:${s.hex};"></span><span>${s.label} ${s.hex}</span>`;
+          aiBrandSwatchesEl.appendChild(item);
+        }
+        const archTag = document.createElement('span');
+        archTag.className = 'ai-swatch';
+        archTag.textContent = `Arquetipo: ${ARCHETYPES[data.archetype]?.label || data.archetype}`;
+        aiBrandSwatchesEl.appendChild(archTag);
+
+        aiBrandRationaleEl.textContent = data.rationale || '';
+        aiBrandBannerTextEl.textContent = data.banner_suggestion || '—';
+        aiBrandResultEl.classList.remove('hidden');
+      } catch {
+        aiBrandErrorEl.textContent = 'Error de conexión con el asistente de IA.';
+        aiBrandErrorEl.classList.remove('hidden');
+      } finally {
+        btnAiBrandRun.disabled = false;
+        btnAiBrandRun.textContent = orig;
+      }
+    });
+  }
+
+  if (btnAiBrandApply) {
+    btnAiBrandApply.addEventListener('click', () => {
+      if (!pendingAiSuggestion) return;
+      state.colors = {
+        primary: pendingAiSuggestion.primary,
+        secondary: pendingAiSuggestion.secondary,
+        accent: pendingAiSuggestion.accent,
+      };
+      if (ARCHETYPES[pendingAiSuggestion.archetype]) {
+        state.archetype = pendingAiSuggestion.archetype;
+      }
+      if (aiApplyBannerToggle?.checked && pendingAiSuggestion.banner_suggestion) {
+        pendingBannerText = pendingAiSuggestion.banner_suggestion;
+      }
+
+      applyPaletteInputs();
+      applyArchetypeButtons();
+      renderLivePreview();
+      showToast('Sugerencia aplicada en vista previa. Toca "Guardar identidad" para confirmar.', 'success');
+    });
+  }
+
   // Cargar datos de una tienda en el estudio
   function loadStore(store) {
     currentStore = store;
@@ -384,7 +523,12 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
     pendingLogoBlob = null;
     pendingLogoDataUrl = null;
     lastExtractedColors = null;
+    pendingAiSuggestion = null;
+    pendingBannerText = null;
     logoRemovedByUser = false;
+    if (aiBrandResultEl) aiBrandResultEl.classList.add('hidden');
+    if (aiBrandErrorEl) aiBrandErrorEl.classList.add('hidden');
+    fetchAiQuota(store.id);
 
     const theme = store.brand_theme || {};
     const colors = theme.colors || {};
@@ -419,6 +563,7 @@ export function createBrandStudio({ onStoreUpdated, showToast }) {
 
   return {
     loadStore,
+    setQuotaDisplay,
     refreshStoreMeta(store) {
       currentStore = store;
       renderLivePreview();

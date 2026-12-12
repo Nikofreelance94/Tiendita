@@ -1573,3 +1573,102 @@
   color: var(--ink);
   box-shadow: var(--shadow-sm);
 }
+
+/* ========================================================
+   FASE 6 — Asistente de Identidad y Copywriter con Gemini IA
+   ======================================================== */
+
+.ai-details {
+  border: 1px solid #c7d9ce;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #f5faf7 0%, #ffffff 100%);
+  overflow: hidden;
+}
+
+.ai-details summary {
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 0.96rem;
+}
+
+.ai-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.ai-details__body {
+  padding: 0 20px 20px;
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.ai-suggestion-box {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.ai-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ai-swatch__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.ai-copies-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ai-copy-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.ai-copy-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-copy-card__text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--ink);
+}

@@ -163,12 +163,19 @@ for (const btn of bottomNavButtons) {
   });
 }
 
+function syncAiQuotaBadges(quota) {
+  brandStudio.setQuotaDisplay(quota);
+  graphicsStudio.setQuotaDisplay(quota);
+}
+
 const brandStudio = createBrandStudio({
   showToast,
+  onAiQuotaUpdated: syncAiQuotaBadges,
   onStoreUpdated(updated) {
     stores = stores.map((s) => (s.id === updated.id ? updated : s));
     renderStoreSelector();
     syncHeaderStoreLink();
+    populateSettingsForm(updated);
     graphicsStudio.refresh(updated);
   },
 });
@@ -177,6 +184,7 @@ const catalogManager = createCatalogManager({ showToast });
 
 const graphicsStudio = createGraphicsStudio({
   showToast,
+  onAiQuotaUpdated: syncAiQuotaBadges,
   onStoreUpdated(updated) {
     stores = stores.map((s) => (s.id === updated.id ? updated : s));
   },
