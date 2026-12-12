@@ -19,6 +19,7 @@ async function dispatchOrderConfirmedWebhook({ webhookUrl, store, order, items }
     await fetch(cleanUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      redirect: 'follow',
       signal: controller.signal,
       body: JSON.stringify({
         event: 'order.confirmed',
@@ -260,9 +261,10 @@ export default async function handler(req, res) {
       };
     });
 
-    // Hook preparado para Fase 7 (Google Sheets webhook opcional, no bloquea el éxito)
+    // Envío protegido con try/catch + timeout de 4s (await necesario en Vercel Serverless
+    // para que el contenedor no se congele antes de entregar las filas a Google Sheets)
     if (txOutcome.webhookUrl) {
-      void dispatchOrderConfirmedWebhook({
+      await dispatchOrderConfirmedWebhook({
         webhookUrl: txOutcome.webhookUrl,
         store: ctx.store,
         order: txOutcome.order,

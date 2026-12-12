@@ -63,6 +63,7 @@ const editPaymentInput = document.getElementById('edit-payment-input');
 const editPaymentAddBtn = document.getElementById('edit-payment-add');
 const editWebhookInput = document.getElementById('edit-webhook');
 const btnTestWebhook = document.getElementById('btn-test-webhook');
+const webhookTestFeedback = document.getElementById('webhook-test-feedback');
 const btnSaveSettings = document.getElementById('btn-save-settings');
 
 const toastEl = document.getElementById('toast');
@@ -235,6 +236,10 @@ function populateSettingsForm(store) {
   editWhatsappInput.value = store.whatsapp_number || '';
   editBannerInput.value = store.banner_text || '';
   if (editWebhookInput) editWebhookInput.value = store.webhook_url || '';
+  if (webhookTestFeedback) {
+    webhookTestFeedback.textContent = '';
+    webhookTestFeedback.className = 'alert hidden';
+  }
   editPayments =
     Array.isArray(store.payment_methods) && store.payment_methods.length > 0
       ? [...store.payment_methods]
@@ -503,14 +508,22 @@ formEditStore.addEventListener('submit', async (e) => {
   }
 });
 
-// Probar conexión de Webhook Google Sheets
+// Probar conexión de Webhook Google Sheets ({ test: true } vía /api/orders/test-webhook)
 if (btnTestWebhook) {
+  const showWebhookStatus = (msg, type) => {
+    if (!webhookTestFeedback) return;
+    webhookTestFeedback.textContent = msg;
+    webhookTestFeedback.className = `alert alert--${type}`;
+  };
+
   btnTestWebhook.addEventListener('click', async () => {
     const active = getActiveStore();
     if (!active) return;
     const webhookUrl = editWebhookInput.value.trim();
     if (!webhookUrl.startsWith('https://script.google.com/')) {
-      showToast('La URL debe empezar por https://script.google.com/', 'error');
+      const msg = 'La URL debe empezar por https://script.google.com/';
+      showWebhookStatus(msg, 'error');
+      showToast(msg, 'error');
       editWebhookInput.focus();
       return;
     }
@@ -518,6 +531,7 @@ if (btnTestWebhook) {
     btnTestWebhook.disabled = true;
     const orig = btnTestWebhook.textContent;
     btnTestWebhook.textContent = 'Probando...';
+    showWebhookStatus('Enviando prueba { "test": true } a Google Sheets...', 'info');
     try {
       const res = await fetch('/api/orders/test-webhook', {
         method: 'POST',
@@ -530,12 +544,18 @@ if (btnTestWebhook) {
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || 'No se pudo conectar con Google Sheets.', 'error');
+        const errMsg = data.error || 'No se pudo conectar con Google Sheets.';
+        showWebhookStatus(errMsg, 'error');
+        showToast(errMsg, 'error');
       } else {
-        showToast(data.message || 'Conexión exitosa con Google Sheets.', 'success');
+        const okMsg = data.message || 'Conexión exitosa con Google Sheets.';
+        showWebhookStatus(`✓ ${okMsg}`, 'success');
+        showToast(okMsg, 'success');
       }
     } catch {
-      showToast('Error de red al probar el webhook.', 'error');
+      const netMsg = 'Error de red al probar el webhook.';
+      showWebhookStatus(netMsg, 'error');
+      showToast(netMsg, 'error');
     } finally {
       btnTestWebhook.disabled = false;
       btnTestWebhook.textContent = orig;

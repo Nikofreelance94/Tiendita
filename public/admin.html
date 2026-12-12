@@ -662,7 +662,7 @@
                   <!-- Webhook opcional a Google Sheets (Fase 7) -->
                   <div class="field" style="padding-top: 8px; border-top: 1px solid var(--border);">
                     <label for="edit-webhook" class="field__label">
-                      URL de Webhook Google Sheets (opcional)
+                      URL de Webhook Google Sheets
                     </label>
                     <div class="inline-add">
                       <input
@@ -676,6 +676,7 @@
                         Probar conexión
                       </button>
                     </div>
+                    <div id="webhook-test-feedback" class="alert hidden" role="status"></div>
                     <p class="field__hint">
                       Al confirmar un pedido, Tiendita enviará automáticamente las filas desglosadas
                       por sabor a tu hoja de cálculo sin retrasar el panel.
@@ -689,8 +690,11 @@
                           3. Copia la URL <code>https://script.google.com/macros/s/.../exec</code> y pégala arriba.
                         </p>
                         <pre style="margin: 6px 0 0; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); overflow-x: auto; font-size: 0.72rem; color: var(--ink);">function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var data = JSON.parse(e.postData.contents);
+  if (data.test) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  }
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Fecha','Codigo_Pedido','Cliente','Sabor_Producto','Origen','Unidades','Ingreso_Atribuido_COP','Medio_Pago']);
   }

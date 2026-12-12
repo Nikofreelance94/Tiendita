@@ -20,56 +20,41 @@ export default async function handler(req, res) {
       });
     }
 
-    const today = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Bogota',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 5000);
 
     try {
       const hookRes = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        redirect: 'follow',
         signal: controller.signal,
-        body: JSON.stringify({
-          event: 'order.test',
-          store: { name: ctx.store.name, slug: ctx.store.slug },
-          order_code: '#TD-TEST',
-          total_cop: 20000,
-          rows: [
-            {
-              Fecha: today,
-              Codigo_Pedido: '#TD-TEST',
-              Cliente: 'Prueba de conexión Tiendita',
-              Sabor_Producto: 'Producto de prueba',
-              Origen: 'Suelto',
-              Unidades: 1,
-              Ingreso_Atribuido_COP: 20000,
-              Medio_Pago: 'Nequi',
-            },
-          ],
-        }),
+        body: JSON.stringify({ test: true }),
       });
+
+      const finalUrl = String(hookRes.url || '');
+      if (finalUrl.includes('accounts.google.com')) {
+        return sendJson(res, 502, {
+          error:
+            'Google pidió iniciar sesión. En Apps Script cambia el acceso de la implementación web a "Cualquier persona".',
+        });
+      }
 
       if (!hookRes.ok) {
         return sendJson(res, 502, {
-          error: `Google Apps Script respondió con código HTTP ${hookRes.status}. Revisa que la implementación esté pública para "Cualquier persona".`,
+          error: `Google Apps Script respondió con código HTTP ${hookRes.status}. Revisa tu implementación web.`,
         });
       }
 
       return sendJson(res, 200, {
         ok: true,
-        message: 'Conexión exitosa. Enviamos una fila de prueba (#TD-TEST) a tu Google Sheet.',
+        message: 'Conexión exitosa con Google Sheets. Recuerda pulsar "Guardar configuración" para dejarla activa.',
       });
     } catch (netErr) {
       return sendJson(res, 502, {
         error:
           netErr?.name === 'AbortError'
-            ? 'Google Apps Script tardó más de 4 segundos en responder.'
+            ? 'Google Apps Script tardó más de 5 segundos en responder.'
             : 'No se pudo conectar con la URL de Google Apps Script.',
       });
     } finally {
