@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-CO">
+<html lang="es-CO" data-archetype="artesanal">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,33 +7,226 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/store.css" />
   </head>
   <body>
-    <main style="flex: 1; display: grid; place-items: center; padding: 32px 16px;">
-      <section class="card" style="max-width: 480px; text-align: center;">
-        <span class="brand-mark__badge" style="margin: 0 auto 14px;">T</span>
-        <h1 style="font-family: var(--font-display); margin: 0 0 8px;">Catálogo en preparación</h1>
-        <p id="store-slug-msg" style="color: var(--ink-muted); margin: 0 0 20px;">
-          Esta tienda estará disponible en la siguiente fase de Tiendita.
-        </p>
-        <a href="/admin" class="btn btn--primary">Ir al panel de administración</a>
-      </section>
+    <!-- Banner informativo opcional -->
+    <div id="store-banner" class="store-banner hidden"></div>
+
+    <!-- Encabezado público de la tienda -->
+    <header id="store-hero" class="store-hero hidden">
+      <div class="store-hero__inner">
+        <div class="store-logo-box">
+          <img id="store-logo-img" class="hidden" alt="Logo de la tienda" />
+          <span id="store-monogram" class="store-monogram">T</span>
+        </div>
+        <h1 id="store-name" class="store-name">Mi Tiendita</h1>
+        <div id="store-payments" class="store-payments"></div>
+      </div>
+    </header>
+
+    <!-- Pestañas horizontales sticky por sección -->
+    <nav id="section-tabs-bar" class="section-tabs-bar hidden" aria-label="Secciones del catálogo">
+      <div id="section-tabs-scroll" class="section-tabs-scroll"></div>
+    </nav>
+
+    <main class="store-main">
+      <div class="store-container">
+        <!-- Estado: Cargando -->
+        <section id="view-loading" class="state-card">
+          <span class="state-card__emoji" aria-hidden="true">🛍️</span>
+          <h2>Cargando catálogo...</h2>
+          <p>Estamos preparando los productos disponibles de esta tienda.</p>
+        </section>
+
+        <!-- Estado: 404 / Tienda suspendida -->
+        <section id="view-not-found" class="state-card hidden">
+          <span class="state-card__emoji" aria-hidden="true">🔍</span>
+          <h1>Tienda no encontrada</h1>
+          <p id="not-found-msg">
+            Este enlace no corresponde a ninguna tienda activa en Tiendita.
+          </p>
+          <a href="/" class="store-btn store-btn--primary">Conocer Tiendita</a>
+        </section>
+
+        <!-- Estado: Tanda agotada (0 stock global) -->
+        <section id="view-sold-out-all" class="state-card hidden">
+          <span class="state-card__emoji" aria-hidden="true">✨</span>
+          <h2>Tanda agotada</h2>
+          <p id="sold-out-all-msg">
+            Por ahora agotamos todos los productos de esta tanda. Escríbenos por WhatsApp para
+            avisarte apenas abramos la próxima.
+          </p>
+          <a
+            id="btn-sold-out-whatsapp"
+            href="#"
+            target="_blank"
+            rel="noopener"
+            class="store-btn store-btn--accent"
+          >
+            💬 Escribir por WhatsApp
+          </a>
+        </section>
+
+        <!-- Catálogo por secciones -->
+        <div id="catalog-root" class="hidden"></div>
+      </div>
     </main>
 
-    <footer class="site-footer">
+    <!-- Barra fija inferior de carrito -->
+    <div id="cart-bar" class="cart-bar hidden">
+      <button type="button" id="btn-open-checkout" class="cart-bar__btn">
+        <span style="display: inline-flex; align-items: center; gap: 10px;">
+          <span id="cart-count-badge" class="cart-bar__badge">0</span>
+          <span>Ver pedido</span>
+        </span>
+        <span id="cart-subtotal-label">$0 →</span>
+      </button>
+    </div>
+
+    <!-- Bottom Sheet: Configurador de Combo Armable -->
+    <div
+      id="combo-sheet"
+      class="sheet-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="combo-sheet-title"
+    >
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h3 id="combo-sheet-title">Arma tu combo</h3>
+          <button type="button" id="btn-close-combo-sheet" class="sheet-close" aria-label="Cerrar">
+            ✕
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <p id="combo-sheet-fixed" class="product-card__desc hidden"></p>
+
+          <div class="combo-progress">
+            <div class="combo-progress__top">
+              <span id="combo-progress-text">Elige 0 de 3 sabores</span>
+              <span id="combo-live-price">$0</span>
+            </div>
+            <div class="progress-track">
+              <div id="combo-progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="combo-flavors-container" class="flavor-list"></div>
+        </div>
+
+        <div class="sheet-foot">
+          <button
+            type="button"
+            id="btn-confirm-combo"
+            class="store-btn store-btn--accent store-btn--full"
+            disabled
+          >
+            Agregar combo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Checkout hacia WhatsApp -->
+    <div
+      id="checkout-sheet"
+      class="sheet-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkout-sheet-title"
+    >
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h3 id="checkout-sheet-title">Tu pedido</h3>
+          <button type="button" id="btn-close-checkout" class="sheet-close" aria-label="Cerrar">
+            ✕
+          </button>
+        </div>
+
+        <form id="checkout-form" class="sheet-body" novalidate>
+          <div id="checkout-error" class="alert-box hidden" role="alert"></div>
+          <div id="checkout-success" class="alert-box alert-box--ok hidden" role="status"></div>
+
+          <div id="checkout-items-list" class="cart-summary-list"></div>
+
+          <div class="field">
+            <label for="checkout-name" class="field__label">Tu nombre</label>
+            <input
+              id="checkout-name"
+              name="customer_name"
+              type="text"
+              class="input"
+              placeholder="Ej. Laura Gómez"
+              autocomplete="name"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <span class="field__label">Medio de pago</span>
+            <div id="checkout-payments" class="payment-chips" role="radiogroup" aria-label="Medios de pago"></div>
+          </div>
+
+          <div class="checkout-note">
+            💬 <strong>Privacidad y entrega:</strong> El domicilio o punto de entrega se acuerda
+            directamente por WhatsApp. No guardamos tu teléfono ni tu dirección.
+          </div>
+
+          <!-- Campo honeypot oculto contra bots -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="checkout-website">Sitio web</label>
+            <input
+              id="checkout-website"
+              name="website"
+              type="text"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Contenedor para Cloudflare Turnstile invisible -->
+          <div id="turnstile-container"></div>
+        </form>
+
+        <div class="sheet-foot">
+          <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem;">
+            <span>Total productos</span>
+            <span id="checkout-total-label">$0</span>
+          </div>
+          <button
+            type="submit"
+            form="checkout-form"
+            id="btn-submit-order"
+            class="store-btn store-btn--accent store-btn--full"
+          >
+            Confirmar y enviar por WhatsApp →
+          </button>
+          <a
+            id="btn-fallback-whatsapp"
+            href="#"
+            target="_blank"
+            rel="noopener"
+            class="store-btn store-btn--primary store-btn--full hidden"
+          >
+            Abrir WhatsApp ahora ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div id="store-toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Footer fijo obligatorio -->
+    <footer id="store-footer" class="store-footer">
       Creado con Tiendita · Desarrollado por Nikofreelance
     </footer>
 
-    <script type="module">
-      const slug = window.location.pathname.replace(/^\/+|\/+$/g, '');
-      if (slug) {
-        const msg = document.getElementById('store-slug-msg');
-        msg.textContent = `Ruta pública "/${slug}" conectada correctamente. El catálogo y carrito por WhatsApp se habilitarán en Fase 2.`;
-      }
-    </script>
+    <script type="module" src="/js/storeApp.js"></script>
   </body>
 </html>
