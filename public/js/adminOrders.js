@@ -73,6 +73,98 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
   );
   const ordersListEl = document.getElementById('orders-list');
   const navPendingBadge = document.getElementById('nav-pending-badge');
+  const btnExportCsvDetail = document.getElementById('btn-export-csv-detail');
+  const btnExportCsvSummary = document.getElementById('btn-export-csv-summary');
+
+  function csvCell(val) {
+    const s = String(val ?? '');
+    if (/[",\n\r]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  function downloadCsvUtf8(filename, rowsMatrix) {
+    const csvBody = rowsMatrix.map((row) => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function expandOrderToSkuRows(order) {
+    const fecha = formatBogotaYMD(new Date(order.confirmed_at || order.created_at));
+    const statusLabel =
+      order.status === 'confirmed'
+        ? 'Confirmado'
+        : order.status === 'cancelled'
+          ? 'Cancelado'
+          : 'Pendiente';
+    const out = [];
+
+    for (const item of order.items || []) {
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const unitPrice = Math.max(0, Number(item.unit_price_cop) || 0);
+
+      if (
+        item.item_type === 'combo' &&
+        Array.isArray(item.selected_components) &&
+        item.selected_components.length > 0
+      ) {
+        const comps = item.selected_components.filter((c) => Number(c?.quantity) > 0);
+        const pickTotal = comps.reduce((acc, c) => acc + Number(c.quantity), 0);
+        const surchargePerCombo = comps.reduce(
+          (acc, c) => acc + Math.max(0, Number(c.surcharge_cop) || 0) * Number(c.quantity),
+          0
+        );
+        const baseTotalAll = Math.max(0, (unitPrice - surchargePerCombo) * qty);
+
+        const shares = comps.map((c) =>
+          Math.floor((baseTotalAll * Number(c.quantity)) / Math.max(1, pickTotal))
+        );
+        let remainder = baseTotalAll - shares.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < shares.length && remainder > 0; i += 1) {
+          shares[i] += 1;
+          remainder -= 1;
+        }
+
+        comps.forEach((comp, idx) => {
+          const compUnits = Number(comp.quantity) * qty;
+          const exactSurcharge = Math.max(0, Number(comp.surcharge_cop) || 0) * compUnits;
+          out.push([
+            fecha,
+            order.order_code,
+            order.customer_name,
+            comp.name || 'Sabor',
+            `Combo: ${item.item_name_snapshot}`,
+            compUnits,
+            shares[idx] + exactSurcharge,
+            order.payment_method,
+            statusLabel,
+          ]);
+        });
+      } else {
+        out.push([
+          fecha,
+          order.order_code,
+          order.customer_name,
+          item.item_name_snapshot,
+          'Suelto',
+          qty,
+          unitPrice * qty,
+          order.payment_method,
+          statusLabel,
+        ]);
+      }
+    }
+
+    return out;
+  }
 
   let currentStore = null;
   let activePreset = '7d';
@@ -490,6 +582,97 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
   }
 
   btnRefresh.addEventListener('click', () => reloadOrders());
+
+  // Exportación CSV 1 — Detalle por SKU (UTF-8 con BOM para Excel/Sheets)
+  if (btnExportCsvDetail) {
+    btnExportCsvDetail.addEventListener('click', () => {
+      if (!currentStore || !latestOrders.length) {
+        showToast('No hay pedidos en este rango para exportar.', 'error');
+        return;
+      }
+      const header = [
+        'Fecha',
+        'Codigo_Pedido',
+        'Cliente',
+        'Sabor_Producto',
+        'Origen',
+        'Unidades',
+        'Ingreso_Atribuido_COP',
+        'Medio_Pago',
+        'Estado',
+      ];
+      const rows = [header];
+      for (const order of latestOrders) {
+        rows.push(...expandOrderToSkuRows(order));
+      }
+      downloadCsvUtf8(
+        `${currentStore.slug}-detalle-sku-${activeRange.from}_a_${activeRange.to}.csv`,
+        rows
+      );
+      showToast('CSV Detalle por SKU descargado (UTF-8).', 'success');
+    });
+  }
+
+  // Exportación CSV 2 — Resumen del periodo (por sabor + por medio de pago)
+  if (btnExportCsvSummary) {
+    btnExportCsvSummary.addEventListener('click', () => {
+      if (!currentStore || !latestKpis) {
+        showToast('No hay datos del periodo para exportar.', 'error');
+        return;
+      }
+      const packing = latestKpis.packing_summary || [];
+      const payments = latestKpis.by_payment_method || [];
+      if (packing.length === 0 && payments.length === 0) {
+        showToast('No hay pedidos confirmados en este rango para el resumen.', 'error');
+        return;
+      }
+
+      const rows = [
+        [
+          'Sabor_Producto',
+          'Unidades_Sueltas',
+          'Unidades_En_Combos',
+          'Total_Unidades',
+          'Ingreso_Real_COP',
+        ],
+      ];
+      let sumLoose = 0;
+      let sumCombo = 0;
+      let sumTotal = 0;
+      let sumRev = 0;
+
+      for (const sku of packing) {
+        sumLoose += sku.loose_qty || 0;
+        sumCombo += sku.combo_qty || 0;
+        sumTotal += sku.total_qty || 0;
+        sumRev += sku.revenue_cop || 0;
+        rows.push([
+          sku.name,
+          sku.loose_qty || 0,
+          sku.combo_qty || 0,
+          sku.total_qty || 0,
+          sku.revenue_cop || 0,
+        ]);
+      }
+      rows.push(['TOTAL SABORES', sumLoose, sumCombo, sumTotal, sumRev]);
+      rows.push([]);
+      rows.push(['Medio_Pago', 'Pedidos_Confirmados', 'Total_COP']);
+      for (const pm of payments) {
+        rows.push([pm.payment_method, pm.orders_count, pm.total_cop]);
+      }
+      rows.push([
+        'TOTAL CONFIRMADO',
+        latestKpis.counts?.confirmed || 0,
+        latestKpis.total_confirmed_cop || 0,
+      ]);
+
+      downloadCsvUtf8(
+        `${currentStore.slug}-resumen-${activeRange.from}_a_${activeRange.to}.csv`,
+        rows
+      );
+      showToast('CSV Resumen del periodo descargado (UTF-8).', 'success');
+    });
+  }
 
   updatePresetButtons();
 

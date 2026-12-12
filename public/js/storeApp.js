@@ -1128,9 +1128,22 @@ async function initStore() {
     productsById = new Map(products.map((p) => [p.id, p]));
     combosById = new Map(combos.map((c) => [c.id, c]));
 
-    // Aplicar identidad visual dinámica
+    // Aplicar identidad visual dinámica y metadatos Open Graph
     applyBrandTheme(storeData.brand_theme || {});
     document.title = `${storeData.name} — Tiendita`;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', `${storeData.name} — Catálogo en Tiendita`);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) {
+      ogDesc.setAttribute(
+        'content',
+        storeData.banner_text || `Explora el catálogo de ${storeData.name} y haz tu pedido directo por WhatsApp.`
+      );
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta && storeData.brand_theme?.primary) {
+      themeMeta.setAttribute('content', storeData.brand_theme.primary);
+    }
 
     // Banner opcional
     if (storeData.banner_text && storeData.banner_text.trim()) {

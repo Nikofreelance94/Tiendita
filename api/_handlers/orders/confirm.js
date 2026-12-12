@@ -1,37 +1,37 @@
 import { withTransaction } from '../../_lib/db.js';
 import { readJsonBody, sendJson } from '../../_lib/auth.js';
 import { isUuid, requireOwnedStore } from '../../_lib/storeAccess.js';
+import { buildSkuBreakdownRows } from '../../_lib/skuBreakdown.js';
 
 /**
- * Hook limpio preparado para Fase 7 (sincronización opcional hacia Google Sheets / Apps Script).
- * Nunca bloquea ni hace fallar la confirmación del pedido.
+ * Envío asíncrono opcional a Google Apps Script (solo URLs https://script.google.com/)
+ * con timeout de 4 segundos y try/catch para jamás trabar la confirmación del pedido.
  */
 async function dispatchOrderConfirmedWebhook({ webhookUrl, store, order, items }) {
-  if (!webhookUrl || !/^https?:\/\//.test(webhookUrl.trim())) return;
+  const cleanUrl = String(webhookUrl || '').trim();
+  if (!cleanUrl.startsWith('https://script.google.com/')) return;
+
+  const rows = buildSkuBreakdownRows({ order, items });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    await fetch(webhookUrl.trim(), {
+    await fetch(cleanUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
         event: 'order.confirmed',
-        store: { id: store.id, name: store.name, slug: store.slug },
-        order: {
-          id: order.id,
-          order_code: order.order_code,
-          customer_name: order.customer_name,
-          payment_method: order.payment_method,
-          total_cop: order.total_cop,
-          confirmed_at: order.confirmed_at,
-        },
-        items,
+        store: { name: store.name, slug: store.slug },
+        order_code: order.order_code,
+        total_cop: order.total_cop,
+        rows,
       }),
     });
-    clearTimeout(timer);
   } catch (err) {
-    console.warn('[orders/confirm] Webhook opcional omitido/fallido:', err?.message);
+    console.warn('[orders/confirm] Webhook Google Sheets omitido/timeout:', err?.message);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

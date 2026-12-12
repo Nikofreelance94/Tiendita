@@ -61,6 +61,8 @@ const editBannerInput = document.getElementById('edit-banner');
 const editPaymentsChips = document.getElementById('edit-payments-chips');
 const editPaymentInput = document.getElementById('edit-payment-input');
 const editPaymentAddBtn = document.getElementById('edit-payment-add');
+const editWebhookInput = document.getElementById('edit-webhook');
+const btnTestWebhook = document.getElementById('btn-test-webhook');
 const btnSaveSettings = document.getElementById('btn-save-settings');
 
 const toastEl = document.getElementById('toast');
@@ -232,6 +234,7 @@ function populateSettingsForm(store) {
   editSlugInput.value = store.slug || '';
   editWhatsappInput.value = store.whatsapp_number || '';
   editBannerInput.value = store.banner_text || '';
+  if (editWebhookInput) editWebhookInput.value = store.webhook_url || '';
   editPayments =
     Array.isArray(store.payment_methods) && store.payment_methods.length > 0
       ? [...store.payment_methods]
@@ -473,6 +476,7 @@ formEditStore.addEventListener('submit', async (e) => {
         slug: normalizeSlugClient(editSlugInput.value),
         whatsapp_number: editWhatsappInput.value.trim(),
         banner_text: editBannerInput.value.trim(),
+        webhook_url: editWebhookInput ? editWebhookInput.value.trim() : '',
         payment_methods: editPayments,
       }),
     });
@@ -498,6 +502,46 @@ formEditStore.addEventListener('submit', async (e) => {
     btnSaveSettings.textContent = prevLabel;
   }
 });
+
+// Probar conexión de Webhook Google Sheets
+if (btnTestWebhook) {
+  btnTestWebhook.addEventListener('click', async () => {
+    const active = getActiveStore();
+    if (!active) return;
+    const webhookUrl = editWebhookInput.value.trim();
+    if (!webhookUrl.startsWith('https://script.google.com/')) {
+      showToast('La URL debe empezar por https://script.google.com/', 'error');
+      editWebhookInput.focus();
+      return;
+    }
+
+    btnTestWebhook.disabled = true;
+    const orig = btnTestWebhook.textContent;
+    btnTestWebhook.textContent = 'Probando...';
+    try {
+      const res = await fetch('/api/orders/test-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          store_id: active.id,
+          webhook_url: webhookUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'No se pudo conectar con Google Sheets.', 'error');
+      } else {
+        showToast(data.message || 'Conexión exitosa con Google Sheets.', 'success');
+      }
+    } catch {
+      showToast('Error de red al probar el webhook.', 'error');
+    } finally {
+      btnTestWebhook.disabled = false;
+      btnTestWebhook.textContent = orig;
+    }
+  });
+}
 
 // Cerrar sesión
 btnLogout.addEventListener('click', async () => {

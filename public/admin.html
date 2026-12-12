@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Panel de Administración — Tiendita</title>
+    <meta name="description" content="Gestiona productos, combos armables, pedidos, gráficos 1080x1920 e identidad visual de tu Tiendita." />
+    <meta name="theme-color" content="#1F4D36" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content="Panel de Administración — Tiendita" />
+    <meta property="og:description" content="Administra tu catálogo, inventario y pedidos por WhatsApp desde cualquier dispositivo." />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -235,6 +242,16 @@
                 </summary>
                 <div id="packing-summary-list" class="packing-list"></div>
               </details>
+
+              <!-- Exportación CSV en 1 clic (Fase 7) -->
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
+                <button type="button" id="btn-export-csv-detail" class="btn btn--secondary btn--sm">
+                  ⬇ CSV Detalle por SKU
+                </button>
+                <button type="button" id="btn-export-csv-summary" class="btn btn--secondary btn--sm">
+                  ⬇ CSV Resumen del periodo
+                </button>
+              </div>
             </article>
 
             <!-- Bandeja de pedidos -->
@@ -640,6 +657,50 @@
                         Agregar
                       </button>
                     </div>
+                  </div>
+
+                  <!-- Webhook opcional a Google Sheets (Fase 7) -->
+                  <div class="field" style="padding-top: 8px; border-top: 1px solid var(--border);">
+                    <label for="edit-webhook" class="field__label">
+                      URL de Webhook Google Sheets (opcional)
+                    </label>
+                    <div class="inline-add">
+                      <input
+                        id="edit-webhook"
+                        type="url"
+                        class="input"
+                        placeholder="https://script.google.com/macros/s/.../exec"
+                        maxlength="400"
+                      />
+                      <button type="button" id="btn-test-webhook" class="btn btn--secondary btn--sm">
+                        Probar conexión
+                      </button>
+                    </div>
+                    <p class="field__hint">
+                      Al confirmar un pedido, Tiendita enviará automáticamente las filas desglosadas
+                      por sabor a tu hoja de cálculo sin retrasar el panel.
+                    </p>
+                    <details class="packing-details" style="margin-top: 4px;">
+                      <summary><span>📘 Cómo conectar tu Google Sheet (2 minutos)</span></summary>
+                      <div class="packing-list" style="font-size: 0.8rem; color: var(--ink-muted);">
+                        <p style="margin: 0;">
+                          1. Abre tu Google Sheet → <strong>Extensiones → Apps Script</strong>.<br />
+                          2. Pega este script y haz clic en <strong>Implementar → Nueva implementación → Aplicación web</strong> (acceso: <em>Cualquier persona</em>).<br />
+                          3. Copia la URL <code>https://script.google.com/macros/s/.../exec</code> y pégala arriba.
+                        </p>
+                        <pre style="margin: 6px 0 0; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); overflow-x: auto; font-size: 0.72rem; color: var(--ink);">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Fecha','Codigo_Pedido','Cliente','Sabor_Producto','Origen','Unidades','Ingreso_Atribuido_COP','Medio_Pago']);
+  }
+  (data.rows || []).forEach(function(r) {
+    sheet.appendRow([r.Fecha, r.Codigo_Pedido, r.Cliente, r.Sabor_Producto, r.Origen, r.Unidades, r.Ingreso_Atribuido_COP, r.Medio_Pago]);
+  });
+  return ContentService.createTextOutput('OK');
+}</pre>
+                      </div>
+                    </details>
                   </div>
 
                   <button type="submit" id="btn-save-settings" class="btn btn--primary">

@@ -1,5 +1,6 @@
 import { sendJson } from '../../_lib/auth.js';
 import { getQueryParam, requireOwnedStore } from '../../_lib/storeAccess.js';
+import { buildSkuBreakdownRows } from '../../_lib/skuBreakdown.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_STATUS = new Set(['pending', 'confirmed', 'cancelled']);
@@ -225,44 +226,24 @@ export default async function handler(req, res) {
       paymentMap.set(pm, pmEntry);
 
       const orderItems = itemsByOrder.get(order.id) || [];
-      for (const item of orderItems) {
-        const qty = Math.max(0, Number(item.quantity) || 0);
-        if (qty <= 0) continue;
-
-        if (item.item_type === 'product') {
-          const key = item.product_id || `name:${item.item_name_snapshot}`;
-          const liveProd = item.product_id ? productsById.get(item.product_id) : null;
-          const entry = packingMap.get(key) || {
-            product_id: item.product_id || null,
-            name: liveProd?.name || item.item_name_snapshot,
-            loose_qty: 0,
-            combo_qty: 0,
-            total_qty: 0,
-          };
-          entry.loose_qty += qty;
-          entry.total_qty += qty;
-          packingMap.set(key, entry);
-        } else if (item.item_type === 'combo') {
-          const components = Array.isArray(item.selected_components)
-            ? item.selected_components
-            : [];
-          for (const comp of components) {
-            const compQty = Math.max(0, Number(comp?.quantity) || 0) * qty;
-            if (compQty <= 0) continue;
-            const key = comp.product_id || `name:${comp.name}`;
-            const liveProd = comp.product_id ? productsById.get(comp.product_id) : null;
-            const entry = packingMap.get(key) || {
-              product_id: comp.product_id || null,
-              name: liveProd?.name || comp.name || 'Sabor',
-              loose_qty: 0,
-              combo_qty: 0,
-              total_qty: 0,
-            };
-            entry.combo_qty += compQty;
-            entry.total_qty += compQty;
-            packingMap.set(key, entry);
-          }
+      const skuRows = buildSkuBreakdownRows({ order, items: orderItems });
+      for (const skuRow of skuRows) {
+        const key = skuRow.Sabor_Producto.toLowerCase();
+        const entry = packingMap.get(key) || {
+          name: skuRow.Sabor_Producto,
+          loose_qty: 0,
+          combo_qty: 0,
+          total_qty: 0,
+          revenue_cop: 0,
+        };
+        if (skuRow.Origen === 'Suelto') {
+          entry.loose_qty += skuRow.Unidades;
+        } else {
+          entry.combo_qty += skuRow.Unidades;
         }
+        entry.total_qty += skuRow.Unidades;
+        entry.revenue_cop += skuRow.Ingreso_Atribuido_COP;
+        packingMap.set(key, entry);
       }
     }
 

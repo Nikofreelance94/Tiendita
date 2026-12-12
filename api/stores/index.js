@@ -126,6 +126,7 @@ export default async function handler(req, res) {
           payment_methods,
           brand_theme,
           canva_bg_url,
+          webhook_url,
           plan,
           max_products,
           daily_ai_limit,
@@ -209,6 +210,7 @@ export default async function handler(req, res) {
             payment_methods,
             brand_theme,
             canva_bg_url,
+            webhook_url,
             plan,
             max_products,
             daily_ai_limit,
@@ -255,6 +257,7 @@ export default async function handler(req, res) {
       let nextPayments = current.payment_methods;
       let nextTheme = sanitizeBrandTheme(current.brand_theme, DEFAULT_THEME);
       let nextCanvaBgUrl = current.canva_bg_url || '';
+      let nextWebhookUrl = current.webhook_url || '';
       let nextIsActive = current.is_active;
 
       if (body.name !== undefined) {
@@ -326,6 +329,20 @@ export default async function handler(req, res) {
             : '';
       }
 
+      if (body.webhook_url !== undefined) {
+        const rawHook = String(body.webhook_url || '').trim();
+        if (rawHook === '') {
+          nextWebhookUrl = '';
+        } else if (!rawHook.startsWith('https://script.google.com/')) {
+          return sendJson(res, 400, {
+            error:
+              'La URL del webhook debe comenzar por https://script.google.com/ (Google Apps Script).',
+          });
+        } else {
+          nextWebhookUrl = rawHook.slice(0, 400);
+        }
+      }
+
       if (typeof body.is_active === 'boolean') {
         nextIsActive = body.is_active;
       }
@@ -340,6 +357,7 @@ export default async function handler(req, res) {
           payment_methods = ${JSON.stringify(nextPayments)}::jsonb,
           brand_theme = ${JSON.stringify(nextTheme)}::jsonb,
           canva_bg_url = ${nextCanvaBgUrl},
+          webhook_url = ${nextWebhookUrl},
           is_active = ${nextIsActive}
         WHERE id = ${storeId} AND owner_id = ${session.userId}
         RETURNING
@@ -352,6 +370,7 @@ export default async function handler(req, res) {
           payment_methods,
           brand_theme,
           canva_bg_url,
+          webhook_url,
           plan,
           max_products,
           daily_ai_limit,

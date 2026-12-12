@@ -3,41 +3,183 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Superadmin — Tiendita</title>
+    <title>Super-Admin — Tiendita</title>
+    <meta name="description" content="Panel global de administración y monitoreo de Tiendita." />
+    <meta name="theme-color" content="#1F4D36" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content="Super-Admin — Tiendita" />
+    <meta property="og:description" content="Métricas globales y moderación de tiendas en Tiendita." />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+    <style>
+      .sa-metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      @media (min-width: 760px) {
+        .sa-metrics-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      .sa-table-wrap {
+        overflow-x: auto;
+        margin-top: 14px;
+      }
+      .sa-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        min-width: 720px;
+      }
+      .sa-table th,
+      .sa-table td {
+        text-align: left;
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      .sa-table th {
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-subtle);
+      }
+      .sa-plan-select {
+        padding: 6px 10px;
+        min-height: 34px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        font-weight: 700;
+        font-size: 0.8rem;
+      }
+    </style>
   </head>
   <body>
-    <main style="flex: 1; display: grid; place-items: center; padding: 32px 16px;">
-      <section class="card" style="max-width: 520px; width: 100%; text-align: center;">
-        <h1 style="font-family: var(--font-display); margin: 0 0 8px;">Panel Superadmin</h1>
-        <p id="superadmin-status" style="color: var(--ink-muted); margin: 0 0 20px;">
-          Verificando permisos de superadministrador...
-        </p>
-        <a href="/admin" class="btn btn--secondary">← Volver al panel</a>
-      </section>
+    <header class="admin-header">
+      <div class="container admin-header__inner">
+        <div class="admin-header__left">
+          <a href="/superadmin" class="brand-mark">
+            <span class="brand-mark__badge">T</span>
+            <span>Tiendita · Super-Admin</span>
+          </a>
+        </div>
+        <div class="admin-header__right">
+          <a href="/admin" class="btn btn--ghost btn--sm">← Mi Panel</a>
+          <span id="sa-admin-email" class="field__hint"></span>
+          <button type="button" id="sa-logout" class="btn btn--secondary btn--sm">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main" style="padding-bottom: 48px;">
+      <div class="container">
+        <section id="sa-loading" class="card" style="text-align: center; padding: 48px 20px;">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="field__hint" style="margin-top: 12px;">Verificando acceso Super-Admin...</p>
+        </section>
+
+        <section id="sa-denied" class="card hidden" style="max-width: 520px; margin: 32px auto; text-align: center;">
+          <h1 class="section-title">Acceso restringido</h1>
+          <p id="sa-denied-msg" class="section-desc">
+            Esta vista es exclusiva para cuentas con rol <code>super_admin</code>.
+          </p>
+          <a href="/admin" class="btn btn--primary">Volver al panel</a>
+        </section>
+
+        <section id="sa-dashboard" class="catalog-stack hidden">
+          <!-- Métricas globales -->
+          <article class="card">
+            <div class="orders-toolbar" style="margin-bottom: 14px;">
+              <div>
+                <h1 class="section-title">Adopción global de Tiendita</h1>
+                <p class="section-desc" style="margin-bottom: 0;">
+                  Monitoreo en vivo de tiendas, pedidos confirmados y consumo diario de IA.
+                </p>
+              </div>
+              <button type="button" id="sa-refresh" class="btn btn--secondary btn--sm">
+                ↻ Actualizar
+              </button>
+            </div>
+
+            <div class="sa-metrics-grid">
+              <div class="kpi-card">
+                <span class="kpi-card__label">Total tiendas</span>
+                <span id="m-total-stores" class="kpi-card__value">0</span>
+                <span class="kpi-card__sub">Registradas</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-card__label">Tiendas activas</span>
+                <span id="m-active-stores" class="kpi-card__value kpi-card__value--primary">0</span>
+                <span class="kpi-card__sub">Publicadas</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-card__label">Pedidos confirmados</span>
+                <span id="m-confirmed-orders" class="kpi-card__value">0</span>
+                <span id="m-confirmed-gmv" class="kpi-card__sub">$0 COP GMV</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-card__label">Llamadas IA hoy</span>
+                <span id="m-ai-today" class="kpi-card__value">0</span>
+                <span class="kpi-card__sub">Gemini API global</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tabla de tiendas -->
+          <article class="card">
+            <div class="catalog-block-head" style="margin-bottom: 10px;">
+              <div>
+                <h2 class="section-title">Tiendas registradas</h2>
+                <p class="section-desc" style="margin-bottom: 0;">
+                  Cambia el plan (Free / Pro) o suspende/reactiva tiendas al instante.
+                </p>
+              </div>
+              <input
+                id="sa-search"
+                type="search"
+                class="input"
+                style="max-width: 280px; min-height: 38px;"
+                placeholder="Buscar por nombre, slug o correo..."
+              />
+            </div>
+
+            <div class="sa-table-wrap">
+              <table class="sa-table">
+                <thead>
+                  <tr>
+                    <th>Tienda</th>
+                    <th>Dueño</th>
+                    <th>Plan</th>
+                    <th>Productos</th>
+                    <th>Pedidos conf.</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="sa-stores-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </div>
     </main>
 
     <footer class="site-footer">
       Creado con Tiendita · Desarrollado por Nikofreelance
     </footer>
 
-    <script type="module">
-      const statusEl = document.getElementById('superadmin-status');
-      try {
-        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
-        if (!res.ok) {
-          window.location.replace('/login');
-        } else {
-          const { user } = await res.json();
-          if (user?.role !== 'super_admin') {
-            statusEl.textContent = 'Acceso restringido. Tu cuenta no tiene rol de super_admin.';
-          } else {
-            statusEl.textContent = `Sesión autorizada como super_admin (${user.email}). Los controles globales llegarán en la siguiente fase.`;
-          }
-        }
-      } catch {
-        statusEl.textContent = 'No se pudo verificar tu sesión.';
-      }
-    </script>
+    <div id="sa-toast" class="toast hidden" role="status" aria-live="polite" style="bottom: 24px;"></div>
+
+    <script type="module" src="/js/superadmin.js"></script>
   </body>
 </html>
