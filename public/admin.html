@@ -166,21 +166,96 @@
         <!-- Vista Dashboard de tienda seleccionada -->
         <section id="view-dashboard" class="hidden">
           <!-- ====================================================
-               PESTAÑA 1 (APP NAV): PEDIDOS
+               PESTAÑA 1 (APP NAV): PEDIDOS (FASE 4)
                ==================================================== -->
-          <div id="nav-view-orders" class="hidden">
-            <article class="card" style="max-width: 680px;">
-              <h1 class="section-title">Pedidos recibidos</h1>
-              <p class="section-desc">
-                Aquí verás tus pedidos con código consecutivo (<strong>#TD-001</strong>,
-                <strong>#TD-002</strong>...) cuando los compradores confirmen desde tu catálogo web
-                hacia WhatsApp.
-              </p>
-              <div class="alert alert--info">
-                Este módulo se activará en la <strong>Fase 3</strong> junto con el catálogo público
-                y el carrito por WhatsApp. Por privacidad, nunca guardaremos teléfonos ni direcciones
-                de compradores en la base de datos.
+          <div id="nav-view-orders" class="catalog-stack hidden">
+            <!-- Bloque KPIs y Rango de Fechas -->
+            <article class="card" aria-labelledby="orders-dashboard-title">
+              <div class="orders-toolbar">
+                <div>
+                  <h1 id="orders-dashboard-title" class="section-title">Pedidos y resumen operativo</h1>
+                  <p id="orders-range-caption" class="section-desc" style="margin-bottom: 0;">
+                    Cargando periodo...
+                  </p>
+                </div>
+                <button type="button" id="btn-refresh-orders" class="btn btn--secondary btn--sm">
+                  ↻ Actualizar
+                </button>
               </div>
+
+              <div class="date-presets" role="group" aria-label="Rango de fechas">
+                <button type="button" class="filter-pill" data-range="today">Hoy</button>
+                <button type="button" class="filter-pill is-active" data-range="7d">Últimos 7 días</button>
+                <button type="button" class="filter-pill" data-range="month">Este mes</button>
+                <button type="button" class="filter-pill" data-range="custom">Personalizado</button>
+              </div>
+
+              <form id="orders-custom-range" class="custom-date-row hidden" novalidate>
+                <div class="field">
+                  <label for="orders-date-from" class="field__label">Desde</label>
+                  <input id="orders-date-from" type="date" class="input" required />
+                </div>
+                <div class="field">
+                  <label for="orders-date-to" class="field__label">Hasta</label>
+                  <input id="orders-date-to" type="date" class="input" required />
+                </div>
+                <button type="submit" class="btn btn--primary btn--sm">Aplicar</button>
+              </form>
+
+              <div class="kpi-grid" style="margin-top: 16px;">
+                <div class="kpi-card">
+                  <span class="kpi-card__label">Total vendido confirmado</span>
+                  <span id="kpi-total-confirmed" class="kpi-card__value kpi-card__value--primary">$0</span>
+                  <span id="kpi-confirmed-sub" class="kpi-card__sub">0 pedidos confirmados</span>
+                </div>
+
+                <div class="kpi-card">
+                  <span class="kpi-card__label">Pendientes vs. Confirmados</span>
+                  <span id="kpi-counts-main" class="kpi-card__value">0 / 0</span>
+                  <span id="kpi-counts-sub" class="kpi-card__sub">0 cancelados en el periodo</span>
+                </div>
+
+                <div class="kpi-card">
+                  <span class="kpi-card__label">% vendido del periodo</span>
+                  <span id="kpi-sell-through" class="kpi-card__value">0%</span>
+                  <div class="kpi-progress" aria-hidden="true">
+                    <div id="kpi-sell-through-fill" class="kpi-progress__fill" style="width: 0%;"></div>
+                  </div>
+                  <span id="kpi-sell-through-sub" class="kpi-card__sub">0 vendidas · 0 en stock</span>
+                </div>
+              </div>
+
+              <!-- Desglose por medio de pago -->
+              <div id="kpi-payments-wrap" class="payment-breakdown"></div>
+
+              <!-- Bloque desplegable: Lista de empaque por sabor -->
+              <details id="packing-summary-details" class="packing-details">
+                <summary>
+                  <span>📦 Lista de empaque por sabor (<span id="packing-total-units">0</span> uds)</span>
+                </summary>
+                <div id="packing-summary-list" class="packing-list"></div>
+              </details>
+            </article>
+
+            <!-- Bandeja de pedidos -->
+            <article class="card" aria-labelledby="orders-inbox-title">
+              <div class="catalog-block-head" style="margin-bottom: 12px;">
+                <div>
+                  <h2 id="orders-inbox-title" class="section-title">Bandeja de pedidos</h2>
+                  <p class="section-desc" style="margin-bottom: 0;">
+                    Al confirmar un pedido se descuenta atómicamente el inventario en Neon.
+                  </p>
+                </div>
+              </div>
+
+              <div id="orders-status-filters" class="filter-pills" role="tablist" aria-label="Filtrar pedidos por estado">
+                <button type="button" class="filter-pill is-active" data-status="all">Todos</button>
+                <button type="button" class="filter-pill" data-status="pending">Pendientes</button>
+                <button type="button" class="filter-pill" data-status="confirmed">Confirmados</button>
+                <button type="button" class="filter-pill" data-status="cancelled">Cancelados</button>
+              </div>
+
+              <div id="orders-list" class="orders-list"></div>
             </article>
           </div>
 
@@ -541,6 +616,7 @@
     <nav id="admin-bottom-nav" class="bottom-nav hidden" aria-label="Navegación principal del panel">
       <div class="bottom-nav__inner">
         <button type="button" class="bottom-nav__btn" data-nav="orders">
+          <span id="nav-pending-badge" class="nav-badge hidden">0</span>
           <span class="bottom-nav__icon" aria-hidden="true">🧾</span>
           <span>Pedidos</span>
         </button>
