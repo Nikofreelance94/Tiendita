@@ -135,9 +135,13 @@ function buildWhatsAppMessage({ storeName, orderCode, customerName, paymentMetho
 
     if (line.item_type === 'combo' && Array.isArray(line.selected_components)) {
       for (const comp of line.selected_components) {
-        const surchargeNote =
-          comp.surcharge_cop > 0 ? ` (+${formatCOP(comp.surcharge_cop)} c/u)` : '';
-        out.push(`   - ${comp.quantity}× ${comp.name}${surchargeNote}`);
+        let priceNote = '';
+        if (comp.pricing_mode === 'dynamic') {
+          priceNote = ` (${formatCOP(comp.price_cop)} c/u)`;
+        } else if (comp.surcharge_cop > 0) {
+          priceNote = ` (+${formatCOP(comp.surcharge_cop)} c/u)`;
+        }
+        out.push(`   - ${comp.quantity}× ${comp.name}${priceNote}`);
       }
     }
   }
@@ -242,7 +246,7 @@ export default async function handler(req, res) {
         WHERE store_id = ${store.id} AND is_active = TRUE
       `,
       sql`
-        SELECT id, name, base_price_cop, pick_count, package_stock_limit
+        SELECT id, name, pricing_mode, base_price_cop, discount_cop, pick_count, package_stock_limit
         FROM combos
         WHERE store_id = ${store.id} AND is_active = TRUE
       `,
@@ -343,12 +347,14 @@ export default async function handler(req, res) {
 
         comboDemand.set(comboId, (comboDemand.get(comboId) || 0) + quantity);
 
+        const pricingMode = combo.pricing_mode === 'dynamic' ? 'dynamic' : 'fixed';
         let surchargeTotalPerCombo = 0;
+        let productsSumPerCombo = 0;
         const selectedComponentsSnapshot = [];
 
         for (const [compProdId, compQty] of groupedComponents.entries()) {
           const prod = productsById.get(compProdId);
-          const surchargeCop = eligibleMap.get(compProdId) || 0;
+          const surchargeCop = pricingMode === 'fixed' ? eligibleMap.get(compProdId) || 0 : 0;
 
           productDemand.set(
             compProdId,
@@ -356,15 +362,25 @@ export default async function handler(req, res) {
           );
 
           surchargeTotalPerCombo += surchargeCop * compQty;
+          productsSumPerCombo += prod.price_cop * compQty;
           selectedComponentsSnapshot.push({
             product_id: compProdId,
             name: prod.name,
             quantity: compQty,
+            price_cop: prod.price_cop,
             surcharge_cop: surchargeCop,
+            pricing_mode: pricingMode,
           });
         }
 
-        const unitPriceCop = combo.base_price_cop + surchargeTotalPerCombo;
+        const unitPriceCop =
+          pricingMode === 'dynamic'
+            ? Math.max(
+                0,
+                combo.base_price_cop + productsSumPerCombo - (Number(combo.discount_cop) || 0)
+              )
+            : combo.base_price_cop + surchargeTotalPerCombo;
+
         verifiedLines.push({
           item_type: 'combo',
           product_id: null,

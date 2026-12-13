@@ -34,6 +34,10 @@ function computeComboMaxStock(combo, eligibleRows) {
   return Math.max(0, byFlavors);
 }
 
+function sanitizePricingMode(raw) {
+  return String(raw || '').trim().toLowerCase() === 'dynamic' ? 'dynamic' : 'fixed';
+}
+
 async function hydrateCombos(sql, storeId, comboIdFilter = null) {
   const combos = comboIdFilter
     ? await sql`
@@ -42,7 +46,9 @@ async function hydrateCombos(sql, storeId, comboIdFilter = null) {
           store_id,
           section_id,
           name,
+          pricing_mode,
           base_price_cop,
+          discount_cop,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -60,7 +66,9 @@ async function hydrateCombos(sql, storeId, comboIdFilter = null) {
           store_id,
           section_id,
           name,
+          pricing_mode,
           base_price_cop,
+          discount_cop,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -205,10 +213,20 @@ export default async function handler(req, res) {
         });
       }
 
-      const basePrice = parseNonNegInt(body.base_price_cop);
+      const pricingMode = sanitizePricingMode(body.pricing_mode);
+
+      const basePrice = parseNonNegInt(body.base_price_cop, 0);
       if (basePrice === null || Number.isNaN(basePrice)) {
         return sendJson(res, 400, {
-          error: 'Ingresa un precio base válido en pesos colombianos.',
+          error: 'Ingresa un precio base / costo de empaque válido en pesos colombianos.',
+        });
+      }
+
+      const discountCop =
+        pricingMode === 'dynamic' ? parseNonNegInt(body.discount_cop, 0) : 0;
+      if (Number.isNaN(discountCop)) {
+        return sendJson(res, 400, {
+          error: 'El descuento del kit debe ser un número entero mayor o igual a 0.',
         });
       }
 
@@ -266,7 +284,9 @@ export default async function handler(req, res) {
           store_id,
           section_id,
           name,
+          pricing_mode,
           base_price_cop,
+          discount_cop,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -278,7 +298,9 @@ export default async function handler(req, res) {
           ${ctx.store.id},
           ${sectionCheck.value},
           ${name},
+          ${pricingMode},
           ${basePrice},
+          ${discountCop},
           ${pickCount},
           ${fixedItemsText},
           ${packageStockLimit},
@@ -291,9 +313,10 @@ export default async function handler(req, res) {
 
       const comboId = inserted[0].id;
       for (const item of eligibleCheck.items) {
+        const surcharge = pricingMode === 'dynamic' ? 0 : item.surcharge_cop;
         await ctx.sql`
           INSERT INTO combo_eligible_products (combo_id, product_id, surcharge_cop)
-          VALUES (${comboId}, ${item.product_id}, ${item.surcharge_cop})
+          VALUES (${comboId}, ${item.product_id}, ${surcharge})
         `;
       }
 
@@ -325,7 +348,9 @@ export default async function handler(req, res) {
       const current = existingRows[0];
       let nextName = current.name;
       let nextSectionId = current.section_id;
+      let nextPricingMode = sanitizePricingMode(current.pricing_mode);
       let nextBasePrice = current.base_price_cop;
+      let nextDiscountCop = Number(current.discount_cop) || 0;
       let nextPickCount = current.pick_count;
       let nextFixedText = current.fixed_items_text || '';
       let nextPackageLimit = current.package_stock_limit;
@@ -351,12 +376,27 @@ export default async function handler(req, res) {
         nextSectionId = sectionCheck.value;
       }
 
+      if (body.pricing_mode !== undefined) {
+        nextPricingMode = sanitizePricingMode(body.pricing_mode);
+        if (nextPricingMode === 'fixed') {
+          nextDiscountCop = 0;
+        }
+      }
+
       if (body.base_price_cop !== undefined) {
-        const parsed = parseNonNegInt(body.base_price_cop);
+        const parsed = parseNonNegInt(body.base_price_cop, 0);
         if (parsed === null || Number.isNaN(parsed)) {
-          return sendJson(res, 400, { error: 'Precio base en COP inválido.' });
+          return sendJson(res, 400, { error: 'Precio base / costo de empaque en COP inválido.' });
         }
         nextBasePrice = parsed;
+      }
+
+      if (body.discount_cop !== undefined) {
+        const parsedDiscount = parseNonNegInt(body.discount_cop, 0);
+        if (Number.isNaN(parsedDiscount)) {
+          return sendJson(res, 400, { error: 'El descuento del kit en COP es inválido.' });
+        }
+        nextDiscountCop = nextPricingMode === 'dynamic' ? parsedDiscount : 0;
       }
 
       if (body.pick_count !== undefined) {
@@ -415,7 +455,9 @@ export default async function handler(req, res) {
         SET
           section_id = ${nextSectionId},
           name = ${nextName},
+          pricing_mode = ${nextPricingMode},
           base_price_cop = ${nextBasePrice},
+          discount_cop = ${nextDiscountCop},
           pick_count = ${nextPickCount},
           fixed_items_text = ${nextFixedText},
           package_stock_limit = ${nextPackageLimit},
@@ -431,9 +473,10 @@ export default async function handler(req, res) {
           DELETE FROM combo_eligible_products WHERE combo_id = ${comboId}
         `;
         for (const item of nextEligibleItems) {
+          const surcharge = nextPricingMode === 'dynamic' ? 0 : item.surcharge_cop;
           await ctx.sql`
             INSERT INTO combo_eligible_products (combo_id, product_id, surcharge_cop)
-            VALUES (${comboId}, ${item.product_id}, ${item.surcharge_cop})
+            VALUES (${comboId}, ${item.product_id}, ${surcharge})
           `;
         }
       }

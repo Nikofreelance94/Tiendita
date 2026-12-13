@@ -1046,9 +1046,19 @@
             <select id="combo-section" class="select"></select>
           </div>
 
+          <div class="field">
+            <label for="combo-pricing-mode" class="field__label">Modo de precio</label>
+            <select id="combo-pricing-mode" class="select">
+              <option value="fixed">Precio fijo + recargos opcionales</option>
+              <option value="dynamic">Suma dinámica (empaque + precio real de cada producto)</option>
+            </select>
+          </div>
+
           <div class="form-grid-2">
             <div class="field">
-              <label for="combo-base-price" class="field__label">Precio base (COP)</label>
+              <label id="combo-base-price-label" for="combo-base-price" class="field__label">
+                Precio base del combo (COP)
+              </label>
               <div class="input-group">
                 <span class="input-group__prefix">$</span>
                 <input id="combo-base-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="45000" required />
@@ -1061,6 +1071,15 @@
               <input id="combo-pick-count" type="number" inputmode="numeric" min="1" max="50" step="1" class="input" value="3" required />
               <p class="field__hint">Ej. 3 sabores</p>
             </div>
+          </div>
+
+          <div id="combo-discount-wrap" class="field hidden">
+            <label for="combo-discount-cop" class="field__label">Descuento del kit (COP, opcional)</label>
+            <div class="input-group">
+              <span class="input-group__prefix">−$</span>
+              <input id="combo-discount-cop" type="number" inputmode="numeric" min="0" step="500" class="input" placeholder="0" value="0" />
+            </div>
+            <p id="combo-discount-preview" class="field__hint">$0 COP de descuento</p>
           </div>
 
           <div class="field">
@@ -1088,8 +1107,12 @@
           </div>
 
           <div class="field">
-            <span class="field__label">Productos elegibles y recargo por sabor especial (COP)</span>
-            <p class="field__hint">Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).</p>
+            <span id="combo-eligible-label" class="field__label">
+              Productos elegibles y recargo por sabor especial (COP)
+            </span>
+            <p id="combo-eligible-hint" class="field__hint">
+              Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).
+            </p>
             <div id="combo-eligible-list" class="eligible-picker"></div>
             <div id="combo-live-stock" class="alert alert--info" style="margin-top: 6px;">
               Stock máximo real calculado: 0 combos

@@ -108,11 +108,18 @@ export function createCatalogManager({ showToast }) {
   const formCombo = document.getElementById('form-combo');
   const comboNameInput = document.getElementById('combo-name');
   const comboSectionSelect = document.getElementById('combo-section');
+  const comboPricingModeSelect = document.getElementById('combo-pricing-mode');
+  const comboBasePriceLabel = document.getElementById('combo-base-price-label');
   const comboBasePriceInput = document.getElementById('combo-base-price');
   const comboPricePreview = document.getElementById('combo-price-preview');
+  const comboDiscountWrap = document.getElementById('combo-discount-wrap');
+  const comboDiscountInput = document.getElementById('combo-discount-cop');
+  const comboDiscountPreview = document.getElementById('combo-discount-preview');
   const comboPickCountInput = document.getElementById('combo-pick-count');
   const comboFixedItemsInput = document.getElementById('combo-fixed-items');
   const comboPackageLimitInput = document.getElementById('combo-package-limit');
+  const comboEligibleLabel = document.getElementById('combo-eligible-label');
+  const comboEligibleHint = document.getElementById('combo-eligible-hint');
   const comboEligibleListEl = document.getElementById('combo-eligible-list');
   const comboLiveStockEl = document.getElementById('combo-live-stock');
   const comboActiveCheckbox = document.getElementById('combo-active');
@@ -802,12 +809,54 @@ export function createCatalogManager({ showToast }) {
       title.className = 'item-card__title';
       title.textContent = combo.name;
 
+      const isDynamic = combo.pricing_mode === 'dynamic';
+      let displayPriceLabel = `Base ${formatCOP(combo.base_price_cop)}`;
+
+      if (isDynamic) {
+        const pickCount = Math.max(1, Number(combo.pick_count) || 1);
+        const pool = [];
+        for (const item of combo.eligible_products || []) {
+          const liveProd = prodMap.get(item.product_id);
+          const unitPrice = Number(liveProd?.price_cop ?? item.price_cop) || 0;
+          const units = Math.max(0, Number(liveProd?.stock_qty ?? item.stock_qty) || 0);
+          for (let k = 0; k < Math.min(units, pickCount); k += 1) {
+            pool.push(unitPrice);
+          }
+        }
+        pool.sort((a, b) => a - b);
+        const cheapestSum =
+          pool.length >= pickCount
+            ? pool.slice(0, pickCount).reduce((a, b) => a + b, 0)
+            : (combo.eligible_products || [])
+                .map((i) => Number(prodMap.get(i.product_id)?.price_cop ?? i.price_cop) || 0)
+                .sort((a, b) => a - b)
+                .slice(0, 1)
+                .reduce((a, b) => a + b * pickCount, 0);
+        const minDynamic = Math.max(
+          0,
+          (Number(combo.base_price_cop) || 0) + cheapestSum - (Number(combo.discount_cop) || 0)
+        );
+        displayPriceLabel = `Desde ${formatCOP(minDynamic)}`;
+      }
+
       const price = document.createElement('p');
       price.className = 'item-card__price';
-      price.textContent = `Base ${formatCOP(combo.base_price_cop)}`;
+      price.textContent = displayPriceLabel;
 
       const tags = document.createElement('div');
       tags.className = 'item-card__tags';
+
+      const modeTag = document.createElement('span');
+      modeTag.className = 'mini-tag';
+      modeTag.textContent = isDynamic ? 'Suma dinámica' : 'Precio fijo';
+      tags.appendChild(modeTag);
+
+      if (isDynamic && Number(combo.discount_cop) > 0) {
+        const discTag = document.createElement('span');
+        discTag.className = 'mini-tag mini-tag--ok';
+        discTag.textContent = `−${formatCOP(combo.discount_cop)} desc.`;
+        tags.appendChild(discTag);
+      }
 
       const pickTag = document.createElement('span');
       pickTag.className = 'mini-tag';
@@ -857,8 +906,13 @@ export function createCatalogManager({ showToast }) {
         const label = liveProd?.name || item.product_name || 'Producto';
         const pill = document.createElement('span');
         pill.className = 'mini-tag';
-        pill.textContent =
-          item.surcharge_cop > 0 ? `${label} +${formatCOP(item.surcharge_cop)}` : label;
+        if (isDynamic) {
+          const refPrice = Number(liveProd?.price_cop ?? item.price_cop) || 0;
+          pill.textContent = `${label} (${formatCOP(refPrice)})`;
+        } else {
+          pill.textContent =
+            item.surcharge_cop > 0 ? `${label} +${formatCOP(item.surcharge_cop)}` : label;
+        }
         flavorsWrap.appendChild(pill);
       }
       metaBox.appendChild(flavorsWrap);
@@ -919,7 +973,42 @@ export function createCatalogManager({ showToast }) {
   // ========================================================
   // MODAL COMBO ARMABLE (CHECKBOXES + RECARGO COP + STOCK EN VIVO)
   // ========================================================
+  function isDynamicModeSelected() {
+    return comboPricingModeSelect?.value === 'dynamic';
+  }
+
+  function updateComboPricingModeUI() {
+    const isDynamic = isDynamicModeSelected();
+    comboBasePriceLabel.textContent = isDynamic
+      ? 'Costo de empaque / ítems fijos (puede ser $0)'
+      : 'Precio base del combo (COP)';
+    comboBasePriceInput.placeholder = isDynamic ? '0' : '45000';
+    comboDiscountWrap.classList.toggle('hidden', !isDynamic);
+
+    if (isDynamic) {
+      comboEligibleLabel.textContent = 'Productos elegibles para este kit';
+      comboEligibleHint.textContent =
+        'En modo suma dinámica se suma el empaque + el precio real de cada producto elegido (menos el descuento).';
+    } else {
+      comboEligibleLabel.textContent = 'Productos elegibles y recargo por sabor especial (COP)';
+      comboEligibleHint.textContent =
+        'Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).';
+    }
+
+    // Mostrar u ocultar recargos manuales vs precio real de referencia en cada fila
+    for (const row of comboEligibleListEl.querySelectorAll('.eligible-row')) {
+      const surchargeWrap = row.querySelector('.surcharge-wrap');
+      const refPriceBadge = row.querySelector('.eligible-ref-price');
+      if (surchargeWrap) surchargeWrap.classList.toggle('hidden', isDynamic);
+      if (refPriceBadge) refPriceBadge.classList.toggle('hidden', !isDynamic);
+    }
+
+    updateComboPricePreview();
+    updateComboDiscountPreview();
+  }
+
   function readEligibleSelectionFromModal() {
+    const isDynamic = isDynamicModeSelected();
     const selected = [];
     const rows = comboEligibleListEl.querySelectorAll('.eligible-row');
     for (const row of rows) {
@@ -928,7 +1017,9 @@ export function createCatalogManager({ showToast }) {
       if (checkbox?.checked) {
         selected.push({
           product_id: checkbox.value,
-          surcharge_cop: Math.max(0, Math.round(Number(surchargeInput?.value) || 0)),
+          surcharge_cop: isDynamic
+            ? 0
+            : Math.max(0, Math.round(Number(surchargeInput?.value) || 0)),
         });
       }
     }
@@ -994,8 +1085,9 @@ export function createCatalogManager({ showToast }) {
       stockSpan.textContent = `${prod.stock_qty} uds · ${formatCOP(prod.price_cop)}${prod.is_active ? '' : ' (Pausado)'}`;
       meta.append(nameSpan, stockSpan);
 
+      const isDynamic = isDynamicModeSelected();
       const surchargeWrap = document.createElement('span');
-      surchargeWrap.className = 'surcharge-wrap';
+      surchargeWrap.className = `surcharge-wrap${isDynamic ? ' hidden' : ''}`;
       surchargeWrap.title = 'Recargo adicional en pesos colombianos';
       const plusLabel = document.createElement('span');
       plusLabel.textContent = '+$';
@@ -1011,6 +1103,10 @@ export function createCatalogManager({ showToast }) {
       // Evita que tocar el input de recargo desmarque el checkbox del <label>
       surchargeInput.addEventListener('click', (ev) => ev.stopPropagation());
 
+      const refPriceBadge = document.createElement('span');
+      refPriceBadge.className = `mini-tag eligible-ref-price${isDynamic ? '' : ' hidden'}`;
+      refPriceBadge.textContent = formatCOP(prod.price_cop);
+
       cb.addEventListener('change', () => {
         row.classList.toggle('is-checked', cb.checked);
         surchargeInput.disabled = !cb.checked;
@@ -1018,13 +1114,19 @@ export function createCatalogManager({ showToast }) {
       });
 
       surchargeWrap.append(plusLabel, surchargeInput);
-      row.append(cb, meta, surchargeWrap);
+      row.append(cb, meta, surchargeWrap, refPriceBadge);
       comboEligibleListEl.appendChild(row);
     }
   }
 
   function updateComboPricePreview() {
     comboPricePreview.textContent = `${formatCOP(comboBasePriceInput.value)} COP`;
+  }
+
+  function updateComboDiscountPreview() {
+    if (comboDiscountPreview) {
+      comboDiscountPreview.textContent = `${formatCOP(comboDiscountInput.value)} COP de descuento`;
+    }
   }
 
   function openComboModal(combo = null) {
@@ -1047,7 +1149,9 @@ export function createCatalogManager({ showToast }) {
     if (combo) {
       modalComboTitle.textContent = 'Editar combo armable';
       comboNameInput.value = combo.name;
-      comboBasePriceInput.value = String(combo.base_price_cop);
+      comboPricingModeSelect.value = combo.pricing_mode === 'dynamic' ? 'dynamic' : 'fixed';
+      comboBasePriceInput.value = String(combo.base_price_cop ?? 0);
+      comboDiscountInput.value = String(combo.discount_cop ?? 0);
       comboPickCountInput.value = String(combo.pick_count);
       comboFixedItemsInput.value = combo.fixed_items_text || '';
       comboPackageLimitInput.value =
@@ -1067,13 +1171,16 @@ export function createCatalogManager({ showToast }) {
       }
     } else {
       modalComboTitle.textContent = 'Nuevo combo armable';
+      comboPricingModeSelect.value = 'fixed';
+      comboBasePriceInput.value = '';
+      comboDiscountInput.value = '0';
       comboPickCountInput.value = '3';
       comboActiveCheckbox.checked = true;
       renderEligibleProductsChecklist([]);
       comboImageWorkspace.classList.add('hidden');
     }
 
-    updateComboPricePreview();
+    updateComboPricingModeUI();
     updateComboLiveStockBanner();
     modalCombo.classList.remove('hidden');
     comboNameInput.focus();
@@ -1120,7 +1227,9 @@ export function createCatalogManager({ showToast }) {
     comboImageWorkspace.classList.add('hidden');
   });
 
+  comboPricingModeSelect.addEventListener('change', updateComboPricingModeUI);
   comboBasePriceInput.addEventListener('input', updateComboPricePreview);
+  comboDiscountInput.addEventListener('input', updateComboDiscountPreview);
   comboPickCountInput.addEventListener('input', updateComboLiveStockBanner);
   comboPackageLimitInput.addEventListener('input', updateComboLiveStockBanner);
   btnOpenComboModal.addEventListener('click', () => openComboModal(null));
@@ -1135,7 +1244,13 @@ export function createCatalogManager({ showToast }) {
     comboFormError.classList.add('hidden');
 
     const name = comboNameInput.value.trim();
-    const basePrice = Math.round(Number(comboBasePriceInput.value));
+    const pricingMode = isDynamicModeSelected() ? 'dynamic' : 'fixed';
+    const rawBase = comboBasePriceInput.value.trim();
+    const basePrice = rawBase === '' && pricingMode === 'dynamic' ? 0 : Math.round(Number(rawBase));
+    const discountCop =
+      pricingMode === 'dynamic'
+        ? Math.max(0, Math.round(Number(comboDiscountInput.value) || 0))
+        : 0;
     const pickCount = Math.round(Number(comboPickCountInput.value));
     const rawLimit = comboPackageLimitInput.value.trim();
     const packageLimit = rawLimit === '' ? null : Math.round(Number(rawLimit));
@@ -1147,7 +1262,7 @@ export function createCatalogManager({ showToast }) {
       return;
     }
     if (!Number.isFinite(basePrice) || basePrice < 0) {
-      comboFormError.textContent = 'Ingresa un precio base válido en COP.';
+      comboFormError.textContent = 'Ingresa un precio base / costo de empaque válido en COP.';
       comboFormError.classList.remove('hidden');
       return;
     }
@@ -1183,7 +1298,9 @@ export function createCatalogManager({ showToast }) {
         store_id: currentStore.id,
         name,
         section_id: comboSectionSelect.value || null,
+        pricing_mode: pricingMode,
         base_price_cop: basePrice,
+        discount_cop: discountCop,
         pick_count: pickCount,
         fixed_items_text: comboFixedItemsInput.value.trim(),
         package_stock_limit: packageLimit,

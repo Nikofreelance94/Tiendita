@@ -1074,6 +1074,30 @@ export async function renderStoryCanvas(canvas, options) {
     return Math.max(0, byFlavors);
   };
 
+  const calcComboMinPrice = (combo) => {
+    if (combo.pricing_mode !== 'dynamic') {
+      return Math.max(0, Number(combo.base_price_cop) || 0);
+    }
+    const pick = Math.max(1, Number(combo.pick_count) || 1);
+    const prices = [];
+    for (const el of combo.eligible_products || []) {
+      const p = productsById.get(el.product_id);
+      const unitPrice = Math.max(0, Number(p ? p.price_cop : el.price_cop) || 0);
+      const units = Math.max(0, Number(p ? p.stock_qty : el.stock_qty) || 0);
+      for (let k = 0; k < Math.min(units, pick); k += 1) prices.push(unitPrice);
+    }
+    prices.sort((a, b) => a - b);
+    const cheapest =
+      prices.length >= pick
+        ? prices.slice(0, pick).reduce((a, b) => a + b, 0)
+        : (combo.eligible_products || [])
+            .map((el) => Math.max(0, Number(productsById.get(el.product_id)?.price_cop ?? el.price_cop) || 0))
+            .sort((a, b) => a - b)
+            .slice(0, 1)
+            .reduce((a, b) => a + b * pick, 0);
+    return Math.max(0, (Number(combo.base_price_cop) || 0) + cheapest - (Number(combo.discount_cop) || 0));
+  };
+
   const availableCombos = combos
     .filter((c) => c.is_active)
     .map((c) => ({
@@ -1081,7 +1105,7 @@ export async function renderStoryCanvas(canvas, options) {
       key: `combo:${c.id}`,
       id: c.id,
       name: c.name,
-      price: c.base_price_cop,
+      price: calcComboMinPrice(c),
       stock: calcComboStock(c),
       imageUrl: c.image_url || '',
       pickCount: c.pick_count,

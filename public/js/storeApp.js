@@ -257,6 +257,55 @@ function updateDirectProductCart(productId, delta) {
   }
 }
 
+function getComboDisplayMinPrice(combo) {
+  if (combo.pricing_mode !== 'dynamic') {
+    return Math.max(0, Number(combo.base_price_cop) || 0);
+  }
+
+  const pickCount = Math.max(1, Number(combo.pick_count) || 1);
+  const availablePrices = [];
+  for (const item of combo.eligible_products || []) {
+    const unitPrice = Math.max(0, Number(item.price_cop) || 0);
+    const units = Math.max(0, Number(item.stock_qty) || 0);
+    for (let k = 0; k < Math.min(units, pickCount); k += 1) {
+      availablePrices.push(unitPrice);
+    }
+  }
+  availablePrices.sort((a, b) => a - b);
+
+  let cheapestSum = 0;
+  if (availablePrices.length >= pickCount) {
+    cheapestSum = availablePrices.slice(0, pickCount).reduce((a, b) => a + b, 0);
+  } else {
+    const fallbackPrices = (combo.eligible_products || [])
+      .map((item) => Math.max(0, Number(item.price_cop) || 0))
+      .sort((a, b) => a - b);
+    cheapestSum = fallbackPrices.length > 0 ? fallbackPrices[0] * pickCount : 0;
+  }
+
+  return Math.max(
+    0,
+    (Number(combo.base_price_cop) || 0) + cheapestSum - (Number(combo.discount_cop) || 0)
+  );
+}
+
+function calculateComboUnitPrice(combo, components) {
+  const base = Math.max(0, Number(combo.base_price_cop) || 0);
+  if (combo.pricing_mode === 'dynamic') {
+    const productsSum = (components || []).reduce(
+      (acc, c) => acc + Math.max(0, Number(c.price_cop) || 0) * (Number(c.quantity) || 0),
+      0
+    );
+    const discount = Math.max(0, Number(combo.discount_cop) || 0);
+    return Math.max(0, base + productsSum - discount);
+  }
+  const surchargeSum = (components || []).reduce(
+    (acc, c) => acc + Math.max(0, Number(c.surcharge_cop) || 0) * (Number(c.quantity) || 0),
+    0
+  );
+  return base + surchargeSum;
+}
+
 function getCartTotals() {
   let itemCount = 0;
   let subtotal = 0;
@@ -269,11 +318,7 @@ function getCartTotals() {
     } else if (line.item_type === 'combo') {
       const combo = combosById.get(line.combo_id);
       if (combo) {
-        const surchargeSum = line.selected_components.reduce(
-          (acc, c) => acc + c.surcharge_cop * c.quantity,
-          0
-        );
-        subtotal += (combo.base_price_cop + surchargeSum) * line.quantity;
+        subtotal += calculateComboUnitPrice(combo, line.selected_components) * line.quantity;
       }
     }
   }
@@ -537,13 +582,26 @@ function buildComboCard(combo, isSoldOut) {
 
   const desc = document.createElement('p');
   desc.className = 'product-card__desc';
+  const discountNote =
+    combo.pricing_mode === 'dynamic' && Number(combo.discount_cop) > 0
+      ? ` · Ahorras ${formatCOP(combo.discount_cop)}`
+      : '';
   desc.textContent = combo.fixed_items_text
-    ? `Elige ${combo.pick_count} · ${combo.fixed_items_text}`
-    : `Combo armable · Elige ${combo.pick_count} sabores`;
+    ? `Elige ${combo.pick_count} · ${combo.fixed_items_text}${discountNote}`
+    : `Combo armable · Elige ${combo.pick_count} sabores${discountNote}`;
 
   const price = document.createElement('p');
   price.className = 'product-card__price';
-  price.textContent = `Desde ${formatCOP(combo.base_price_cop)}`;
+  if (combo.pricing_mode === 'dynamic') {
+    price.textContent = `Desde ${formatCOP(getComboDisplayMinPrice(combo))}`;
+  } else {
+    const hasSurcharges = (combo.eligible_products || []).some(
+      (item) => Number(item.surcharge_cop) > 0
+    );
+    price.textContent = hasSurcharges
+      ? `Desde ${formatCOP(combo.base_price_cop)}`
+      : formatCOP(combo.base_price_cop);
+  }
 
   const remaining = getComboRemainingStock(combo);
   const stockBadge = document.createElement('span');
@@ -616,21 +674,29 @@ function closeComboSheet() {
 function renderComboSheetState() {
   if (!activeCombo) return;
 
+  const isDynamic = activeCombo.pricing_mode === 'dynamic';
   const targetCount = Math.max(1, Number(activeCombo.pick_count) || 1);
   let totalPicked = 0;
-  let surchargeTotal = 0;
 
   const eligibleMap = new Map(
     (activeCombo.eligible_products || []).map((e) => [e.product_id, e])
   );
 
+  const draftComponents = [];
   for (const [pid, qty] of comboDraftPicks.entries()) {
     totalPicked += qty;
     const item = eligibleMap.get(pid);
-    if (item) surchargeTotal += (item.surcharge_cop || 0) * qty;
+    if (item && qty > 0) {
+      draftComponents.push({
+        product_id: pid,
+        quantity: qty,
+        price_cop: Number(item.price_cop) || 0,
+        surcharge_cop: Number(item.surcharge_cop) || 0,
+      });
+    }
   }
 
-  const livePrice = activeCombo.base_price_cop + surchargeTotal;
+  const livePrice = calculateComboUnitPrice(activeCombo, draftComponents);
   comboProgressText.textContent = `Elige ${totalPicked} de ${targetCount} ${targetCount === 1 ? 'sabor' : 'sabores'}`;
   comboLivePrice.textContent = formatCOP(livePrice);
   comboProgressFill.style.width = `${Math.min(100, Math.round((totalPicked / targetCount) * 100))}%`;
@@ -638,8 +704,8 @@ function renderComboSheetState() {
   btnConfirmCombo.disabled = totalPicked !== targetCount;
   btnConfirmCombo.textContent =
     totalPicked === targetCount
-      ? `Agregar combo · ${formatCOP(livePrice)}`
-      : `Te ${targetCount - totalPicked === 1 ? 'falta' : 'faltan'} ${targetCount - totalPicked}`;
+      ? `Agregar al carrito — ${formatCOP(livePrice)}`
+      : `Te ${targetCount - totalPicked === 1 ? 'falta' : 'faltan'} ${targetCount - totalPicked} — ${formatCOP(livePrice)}`;
 
   comboFlavorsContainer.innerHTML = '';
 
@@ -664,7 +730,12 @@ function renderComboSheetState() {
     nameEl.className = 'flavor-row__name';
     nameEl.textContent = flavor.product_name;
 
-    if (flavor.surcharge_cop > 0) {
+    if (isDynamic) {
+      const badge = document.createElement('span');
+      badge.className = 'surcharge-tag';
+      badge.textContent = formatCOP(flavor.price_cop);
+      nameEl.appendChild(badge);
+    } else if (flavor.surcharge_cop > 0) {
       const badge = document.createElement('span');
       badge.className = 'surcharge-tag';
       badge.textContent = `+${formatCOP(flavor.surcharge_cop)}`;
@@ -721,6 +792,7 @@ btnConfirmCombo.addEventListener('click', () => {
     (activeCombo.eligible_products || []).map((e) => [e.product_id, e])
   );
 
+  const isDynamic = activeCombo.pricing_mode === 'dynamic';
   const components = [];
   for (const [pid, qty] of comboDraftPicks.entries()) {
     const info = eligibleMap.get(pid);
@@ -729,7 +801,9 @@ btnConfirmCombo.addEventListener('click', () => {
       product_id: pid,
       name: info.product_name,
       quantity: qty,
-      surcharge_cop: info.surcharge_cop || 0,
+      price_cop: Number(info.price_cop) || 0,
+      surcharge_cop: isDynamic ? 0 : Number(info.surcharge_cop) || 0,
+      pricing_mode: isDynamic ? 'dynamic' : 'fixed',
     });
   }
 
@@ -911,14 +985,15 @@ function renderCheckoutItems() {
     } else {
       const combo = combosById.get(line.combo_id);
       if (!combo) return;
-      const surcharge = line.selected_components.reduce(
-        (acc, c) => acc + c.surcharge_cop * c.quantity,
-        0
-      );
-      const unitPrice = combo.base_price_cop + surcharge;
+      const unitPrice = calculateComboUnitPrice(combo, line.selected_components);
       title.textContent = `${line.quantity}× ${combo.name}`;
       sub.textContent = line.selected_components
-        .map((c) => `${c.quantity}× ${c.name}${c.surcharge_cop > 0 ? ` (+${formatCOP(c.surcharge_cop)})` : ''}`)
+        .map((c) => {
+          if (combo.pricing_mode === 'dynamic') {
+            return `${c.quantity}× ${c.name} (${formatCOP(c.price_cop)})`;
+          }
+          return `${c.quantity}× ${c.name}${c.surcharge_cop > 0 ? ` (+${formatCOP(c.surcharge_cop)})` : ''}`;
+        })
         .join(' · ');
       linePrice = unitPrice * line.quantity;
     }

@@ -117,37 +117,71 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
         item.selected_components.length > 0
       ) {
         const comps = item.selected_components.filter((c) => Number(c?.quantity) > 0);
-        const pickTotal = comps.reduce((acc, c) => acc + Number(c.quantity), 0);
-        const surchargePerCombo = comps.reduce(
-          (acc, c) => acc + Math.max(0, Number(c.surcharge_cop) || 0) * Number(c.quantity),
-          0
-        );
-        const baseTotalAll = Math.max(0, (unitPrice - surchargePerCombo) * qty);
+        const isDynamic = comps.some((c) => c.pricing_mode === 'dynamic');
+        const totalLineCop = unitPrice * qty;
 
-        const shares = comps.map((c) =>
-          Math.floor((baseTotalAll * Number(c.quantity)) / Math.max(1, pickTotal))
-        );
-        let remainder = baseTotalAll - shares.reduce((a, b) => a + b, 0);
-        for (let i = 0; i < shares.length && remainder > 0; i += 1) {
-          shares[i] += 1;
-          remainder -= 1;
+        if (isDynamic) {
+          const weights = comps.map((c) => Math.max(0, Number(c.price_cop) || 0) * Number(c.quantity));
+          const totalWeight = weights.reduce((a, b) => a + b, 0);
+          const pickTotal = comps.reduce((acc, c) => acc + Number(c.quantity), 0);
+
+          const shares = comps.map((c, idx) =>
+            totalWeight > 0
+              ? Math.floor((totalLineCop * weights[idx]) / totalWeight)
+              : Math.floor((totalLineCop * Number(c.quantity)) / Math.max(1, pickTotal))
+          );
+          let remainder = totalLineCop - shares.reduce((a, b) => a + b, 0);
+          for (let i = 0; i < shares.length && remainder > 0; i += 1) {
+            shares[i] += 1;
+            remainder -= 1;
+          }
+
+          comps.forEach((comp, idx) => {
+            out.push([
+              fecha,
+              order.order_code,
+              order.customer_name,
+              comp.name || 'Sabor',
+              `Combo: ${item.item_name_snapshot}`,
+              Number(comp.quantity) * qty,
+              shares[idx],
+              order.payment_method,
+              statusLabel,
+            ]);
+          });
+        } else {
+          const pickTotal = comps.reduce((acc, c) => acc + Number(c.quantity), 0);
+          const surchargePerCombo = comps.reduce(
+            (acc, c) => acc + Math.max(0, Number(c.surcharge_cop) || 0) * Number(c.quantity),
+            0
+          );
+          const baseTotalAll = Math.max(0, (unitPrice - surchargePerCombo) * qty);
+
+          const shares = comps.map((c) =>
+            Math.floor((baseTotalAll * Number(c.quantity)) / Math.max(1, pickTotal))
+          );
+          let remainder = baseTotalAll - shares.reduce((a, b) => a + b, 0);
+          for (let i = 0; i < shares.length && remainder > 0; i += 1) {
+            shares[i] += 1;
+            remainder -= 1;
+          }
+
+          comps.forEach((comp, idx) => {
+            const compUnits = Number(comp.quantity) * qty;
+            const exactSurcharge = Math.max(0, Number(comp.surcharge_cop) || 0) * compUnits;
+            out.push([
+              fecha,
+              order.order_code,
+              order.customer_name,
+              comp.name || 'Sabor',
+              `Combo: ${item.item_name_snapshot}`,
+              compUnits,
+              shares[idx] + exactSurcharge,
+              order.payment_method,
+              statusLabel,
+            ]);
+          });
         }
-
-        comps.forEach((comp, idx) => {
-          const compUnits = Number(comp.quantity) * qty;
-          const exactSurcharge = Math.max(0, Number(comp.surcharge_cop) || 0) * compUnits;
-          out.push([
-            fecha,
-            order.order_code,
-            order.customer_name,
-            comp.name || 'Sabor',
-            `Combo: ${item.item_name_snapshot}`,
-            compUnits,
-            shares[idx] + exactSurcharge,
-            order.payment_method,
-            statusLabel,
-          ]);
-        });
       } else {
         out.push([
           fecha,
@@ -366,7 +400,12 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
           ul.className = 'order-item-components';
           for (const comp of item.selected_components) {
             const li = document.createElement('li');
-            const extra = comp.surcharge_cop > 0 ? ` (+${formatCOP(comp.surcharge_cop)} c/u)` : '';
+            let extra = '';
+            if (comp.pricing_mode === 'dynamic') {
+              extra = ` (${formatCOP(comp.price_cop)} c/u)`;
+            } else if (comp.surcharge_cop > 0) {
+              extra = ` (+${formatCOP(comp.surcharge_cop)} c/u)`;
+            }
             li.textContent = `${comp.quantity}× ${comp.name}${extra}`;
             ul.appendChild(li);
           }
