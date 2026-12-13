@@ -1,7 +1,8 @@
 import { loadLocalEnv } from '../_lib/env.js';
 import { getDb } from '../_lib/db.js';
 import { getSession, readJsonBody, sendJson } from '../_lib/auth.js';
-import { isUuid } from '../_lib/storeAccess.js';
+import { getQueryParam, isUuid } from '../_lib/storeAccess.js';
+import { deleteStoreCompletely } from '../_lib/deleteStore.js';
 
 const PLAN_DEFAULTS = {
   free: { max_products: 30, daily_ai_limit: 10 },
@@ -146,7 +147,36 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { ok: true, store: updated[0] });
     }
 
-    res.setHeader('Allow', 'GET, PATCH, PUT');
+    // DELETE /api/superadmin — Eliminar permanentemente cualquier tienda (Neon + Vercel Blob)
+    if (req.method === 'DELETE') {
+      let storeId = getQueryParam(req, 'store_id') || getQueryParam(req, 'id');
+      if (!storeId) {
+        try {
+          const body = await readJsonBody(req);
+          storeId = body.store_id || body.id || body.storeId;
+        } catch {
+          // Sin cuerpo JSON
+        }
+      }
+
+      storeId = String(storeId || '').trim();
+      if (!isUuid(storeId)) {
+        return sendJson(res, 400, { error: 'Identificador de tienda inválido.' });
+      }
+
+      const result = await deleteStoreCompletely(storeId);
+      if (!result.found) {
+        return sendJson(res, 404, { error: 'Tienda no encontrada.' });
+      }
+
+      return sendJson(res, 200, {
+        ok: true,
+        deleted: result.store,
+        deleted_blobs: result.deletedBlobsCount,
+      });
+    }
+
+    res.setHeader('Allow', 'GET, PATCH, PUT, DELETE');
     return sendJson(res, 405, { error: 'Método no permitido.' });
   } catch (err) {
     console.error('[superadmin] Error:', err);

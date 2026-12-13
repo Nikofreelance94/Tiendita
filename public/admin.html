@@ -712,6 +712,21 @@
                   </button>
                 </form>
               </div>
+
+              <!-- Zona de peligro: Eliminar tienda permanentemente -->
+              <section class="danger-zone" style="max-width: 680px;" aria-labelledby="danger-zone-title">
+                <h3 id="danger-zone-title" class="danger-zone__title">⚠️ Zona de peligro</h3>
+                <p class="danger-zone__desc">
+                  Eliminar esta tienda borra de forma <strong>permanente e irreversible</strong> el
+                  catálogo completo (secciones, productos, combos, pedidos, historial de IA y todas
+                  las imágenes almacenadas en Vercel Blob).
+                </p>
+                <div>
+                  <button type="button" id="btn-open-delete-store" class="btn btn--danger btn--sm">
+                    🗑 Eliminar esta tienda
+                  </button>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -1113,6 +1128,53 @@
           <button type="submit" id="btn-save-combo" class="btn btn--primary btn--full">
             Guardar combo
           </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         MODAL: ELIMINAR TIENDA (DOBLE CONFIRMACIÓN POR SLUG)
+         ======================================================== -->
+    <div id="modal-delete-store" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-delete-store-title">
+      <div class="modal-panel" style="max-width: 480px;">
+        <div class="modal-head">
+          <h3 id="modal-delete-store-title" style="color: var(--danger);">Eliminar tienda permanentemente</h3>
+          <button type="button" id="btn-close-delete-store" class="icon-btn" aria-label="Cerrar modal">✕</button>
+        </div>
+
+        <div id="delete-store-error" class="alert alert--error hidden" style="margin-bottom: 12px;"></div>
+
+        <form id="form-delete-store" class="stack" novalidate>
+          <p class="field__hint" style="color: var(--ink); font-size: 0.88rem; line-height: 1.55;">
+            Estás a punto de eliminar <strong id="delete-store-name"></strong> y todos sus
+            productos, combos, pedidos e imágenes en Vercel Blob. Esta acción
+            <strong>no se puede deshacer</strong>.
+          </p>
+
+          <div class="field">
+            <label for="delete-store-slug-input" class="field__label">
+              Escribe exactamente <code id="delete-store-slug-target" class="slug-pill-code"></code> para confirmar:
+            </label>
+            <input
+              id="delete-store-slug-input"
+              type="text"
+              class="input"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Escribe el slug exacto aquí"
+              required
+            />
+          </div>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+            <button type="button" id="btn-cancel-delete-store" class="btn btn--secondary btn--sm">
+              Cancelar
+            </button>
+            <button type="submit" id="btn-confirm-delete-store" class="btn btn--danger btn--sm" disabled>
+              Eliminar definitivamente
+            </button>
+          </div>
         </form>
       </div>
     </div>

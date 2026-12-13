@@ -178,6 +178,50 @@
       Creado con Tiendita · Desarrollado por Nikofreelance
     </footer>
 
+    <!-- Modal de confirmación para eliminar tienda desde Super-Admin -->
+    <div id="sa-modal-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sa-modal-delete-title">
+      <div class="modal-panel" style="max-width: 480px;">
+        <div class="modal-head">
+          <h3 id="sa-modal-delete-title" style="color: var(--danger);">Eliminar tienda permanentemente</h3>
+          <button type="button" id="sa-btn-close-delete" class="icon-btn" aria-label="Cerrar modal">✕</button>
+        </div>
+
+        <div id="sa-delete-error" class="alert alert--error hidden" style="margin-bottom: 12px;"></div>
+
+        <form id="sa-form-delete" class="stack" novalidate>
+          <p class="field__hint" style="color: var(--ink); font-size: 0.88rem; line-height: 1.55;">
+            Vas a eliminar permanentemente la tienda <strong id="sa-delete-name"></strong> y todas
+            sus imágenes en Vercel Blob, catálogo y pedidos. Esta acción es irreversible.
+          </p>
+
+          <div class="field">
+            <label for="sa-delete-slug-input" class="field__label">
+              Escribe exactamente <code id="sa-delete-slug-target" class="slug-pill-code"></code> para confirmar:
+            </label>
+            <input
+              id="sa-delete-slug-input"
+              type="text"
+              class="input"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Escribe el slug exacto aquí"
+              required
+            />
+          </div>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+            <button type="button" id="sa-btn-cancel-delete" class="btn btn--secondary btn--sm">
+              Cancelar
+            </button>
+            <button type="submit" id="sa-btn-confirm-delete" class="btn btn--danger btn--sm" disabled>
+              Eliminar definitivamente
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <div id="sa-toast" class="toast hidden" role="status" aria-live="polite" style="bottom: 24px;"></div>
 
     <script type="module" src="/js/superadmin.js"></script>

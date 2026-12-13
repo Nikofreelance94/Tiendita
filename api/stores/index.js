@@ -1,7 +1,8 @@
 import { getDb } from '../_lib/db.js';
 import { getSession, readJsonBody, sendJson } from '../_lib/auth.js';
 import { validateSlug } from '../_lib/reservedSlugs.js';
-import { deleteBlobIfManaged } from '../_lib/storeAccess.js';
+import { deleteBlobIfManaged, getQueryParam, isUuid } from '../_lib/storeAccess.js';
+import { deleteStoreCompletely } from '../_lib/deleteStore.js';
 
 const VALID_ARCHETYPES = new Set(['artesanal', 'minimal', 'vibrante', 'pastel']);
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -386,7 +387,42 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { store: updated[0] });
     }
 
-    res.setHeader('Allow', 'GET, POST, PUT');
+    // DELETE /api/stores — Eliminar permanentemente una tienda propia (Neon + Vercel Blob)
+    if (req.method === 'DELETE') {
+      let storeId = getQueryParam(req, 'id') || getQueryParam(req, 'store_id');
+      if (!storeId) {
+        try {
+          const body = await readJsonBody(req);
+          storeId = body.id || body.store_id || body.storeId;
+        } catch {
+          // Sin cuerpo JSON
+        }
+      }
+
+      storeId = String(storeId || '').trim();
+      if (!isUuid(storeId)) {
+        return sendJson(res, 400, { error: 'Falta un identificador de tienda válido.' });
+      }
+
+      const owned = await sql`
+        SELECT id
+        FROM stores
+        WHERE id = ${storeId} AND owner_id = ${session.userId}
+        LIMIT 1
+      `;
+      if (!owned.length) {
+        return sendJson(res, 404, { error: 'Tienda no encontrada o sin permisos para eliminarla.' });
+      }
+
+      const result = await deleteStoreCompletely(storeId);
+      return sendJson(res, 200, {
+        ok: true,
+        deleted: result.store,
+        deleted_blobs: result.deletedBlobsCount,
+      });
+    }
+
+    res.setHeader('Allow', 'GET, POST, PUT, DELETE');
     return sendJson(res, 405, { error: 'Método no permitido.' });
   } catch (err) {
     console.error('[stores] Error:', err);

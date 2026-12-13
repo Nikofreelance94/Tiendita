@@ -17,6 +17,19 @@ const mConfirmedOrders = document.getElementById('m-confirmed-orders');
 const mConfirmedGmv = document.getElementById('m-confirmed-gmv');
 const mAiToday = document.getElementById('m-ai-today');
 
+// Modal de eliminación definitiva por slug
+const saModalDelete = document.getElementById('sa-modal-delete');
+const saBtnCloseDelete = document.getElementById('sa-btn-close-delete');
+const saBtnCancelDelete = document.getElementById('sa-btn-cancel-delete');
+const saDeleteError = document.getElementById('sa-delete-error');
+const saDeleteName = document.getElementById('sa-delete-name');
+const saDeleteSlugTarget = document.getElementById('sa-delete-slug-target');
+const saDeleteSlugInput = document.getElementById('sa-delete-slug-input');
+const saFormDelete = document.getElementById('sa-form-delete');
+const saBtnConfirmDelete = document.getElementById('sa-btn-confirm-delete');
+
+let pendingDeleteStore = null;
+
 const copFormatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
   minimumFractionDigits: 0,
@@ -106,8 +119,13 @@ function renderTable() {
     statusPill.textContent = store.is_active ? 'Activa' : 'Suspendida';
     tdStatus.appendChild(statusPill);
 
-    // Acción suspender / reactivar
+    // Acciones: Suspender/Reactivar + Eliminar (doble confirmación por slug)
     const tdAction = document.createElement('td');
+    const actionWrap = document.createElement('div');
+    actionWrap.style.display = 'flex';
+    actionWrap.style.gap = '6px';
+    actionWrap.style.flexWrap = 'wrap';
+
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = store.is_active
@@ -121,7 +139,15 @@ function renderTable() {
       }
       updateStore(store, { is_active: !store.is_active });
     });
-    tdAction.appendChild(toggleBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn--danger btn--sm';
+    delBtn.textContent = 'Eliminar';
+    delBtn.addEventListener('click', () => openDeleteModal(store));
+
+    actionWrap.append(toggleBtn, delBtn);
+    tdAction.appendChild(actionWrap);
 
     tr.append(tdStore, tdOwner, tdPlan, tdProds, tdOrders, tdStatus, tdAction);
     tbody.appendChild(tr);
@@ -186,6 +212,72 @@ async function loadSuperAdminData() {
     loadingEl.innerHTML = `<div class="alert alert--error">${err.message || 'Error al cargar Super-Admin.'}</div>`;
   }
 }
+
+function openDeleteModal(store) {
+  pendingDeleteStore = store;
+  saDeleteError.classList.add('hidden');
+  saDeleteName.textContent = store.name;
+  saDeleteSlugTarget.textContent = store.slug;
+  saDeleteSlugInput.value = '';
+  saBtnConfirmDelete.disabled = true;
+  saModalDelete.classList.remove('hidden');
+  saDeleteSlugInput.focus();
+}
+
+function closeDeleteModal() {
+  saModalDelete.classList.add('hidden');
+  pendingDeleteStore = null;
+}
+
+saBtnCloseDelete.addEventListener('click', closeDeleteModal);
+saBtnCancelDelete.addEventListener('click', closeDeleteModal);
+saModalDelete.addEventListener('click', (e) => {
+  if (e.target === saModalDelete) closeDeleteModal();
+});
+
+saDeleteSlugInput.addEventListener('input', () => {
+  const matches =
+    Boolean(pendingDeleteStore) &&
+    saDeleteSlugInput.value.trim() === pendingDeleteStore.slug;
+  saBtnConfirmDelete.disabled = !matches;
+});
+
+saFormDelete.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!pendingDeleteStore) return;
+  if (saDeleteSlugInput.value.trim() !== pendingDeleteStore.slug) return;
+
+  saDeleteError.classList.add('hidden');
+  saBtnConfirmDelete.disabled = true;
+  const orig = saBtnConfirmDelete.textContent;
+  saBtnConfirmDelete.textContent = 'Eliminando...';
+
+  try {
+    const target = pendingDeleteStore;
+    const res = await fetch(`/api/superadmin?store_id=${encodeURIComponent(target.id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      saDeleteError.textContent = data.error || 'No se pudo eliminar la tienda.';
+      saDeleteError.classList.remove('hidden');
+      saBtnConfirmDelete.disabled = false;
+      saBtnConfirmDelete.textContent = orig;
+      return;
+    }
+
+    closeDeleteModal();
+    showToast(`Tienda "${target.name}" eliminada (${data.deleted_blobs || 0} archivos limpios en Blob).`, 'success');
+    await loadSuperAdminData();
+  } catch {
+    saDeleteError.textContent = 'Error de conexión al eliminar la tienda.';
+    saDeleteError.classList.remove('hidden');
+    saBtnConfirmDelete.disabled = false;
+  } finally {
+    saBtnConfirmDelete.textContent = orig;
+  }
+});
 
 searchInput.addEventListener('input', renderTable);
 btnRefresh.addEventListener('click', loadSuperAdminData);

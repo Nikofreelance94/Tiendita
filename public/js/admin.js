@@ -66,6 +66,18 @@ const btnTestWebhook = document.getElementById('btn-test-webhook');
 const webhookTestFeedback = document.getElementById('webhook-test-feedback');
 const btnSaveSettings = document.getElementById('btn-save-settings');
 
+// Modal de eliminación permanente de tienda (Zona de peligro)
+const btnOpenDeleteStore = document.getElementById('btn-open-delete-store');
+const modalDeleteStore = document.getElementById('modal-delete-store');
+const btnCloseDeleteStore = document.getElementById('btn-close-delete-store');
+const btnCancelDeleteStore = document.getElementById('btn-cancel-delete-store');
+const deleteStoreError = document.getElementById('delete-store-error');
+const deleteStoreNameEl = document.getElementById('delete-store-name');
+const deleteStoreSlugTarget = document.getElementById('delete-store-slug-target');
+const deleteStoreSlugInput = document.getElementById('delete-store-slug-input');
+const formDeleteStore = document.getElementById('form-delete-store');
+const btnConfirmDeleteStore = document.getElementById('btn-confirm-delete-store');
+
 const toastEl = document.getElementById('toast');
 
 let stores = [];
@@ -559,6 +571,108 @@ if (btnTestWebhook) {
     } finally {
       btnTestWebhook.disabled = false;
       btnTestWebhook.textContent = orig;
+    }
+  });
+}
+
+// Modal de eliminación definitiva de tienda (exige escribir slug exacto)
+let pendingDeleteStore = null;
+
+function openDeleteStoreModal() {
+  const active = getActiveStore();
+  if (!active || !modalDeleteStore) return;
+  pendingDeleteStore = active;
+  deleteStoreError.classList.add('hidden');
+  deleteStoreNameEl.textContent = active.name;
+  deleteStoreSlugTarget.textContent = active.slug;
+  deleteStoreSlugInput.value = '';
+  btnConfirmDeleteStore.disabled = true;
+  modalDeleteStore.classList.remove('hidden');
+  deleteStoreSlugInput.focus();
+}
+
+function closeDeleteStoreModal() {
+  if (!modalDeleteStore) return;
+  modalDeleteStore.classList.add('hidden');
+  pendingDeleteStore = null;
+}
+
+if (btnOpenDeleteStore) {
+  btnOpenDeleteStore.addEventListener('click', openDeleteStoreModal);
+}
+if (btnCloseDeleteStore) {
+  btnCloseDeleteStore.addEventListener('click', closeDeleteStoreModal);
+}
+if (btnCancelDeleteStore) {
+  btnCancelDeleteStore.addEventListener('click', closeDeleteStoreModal);
+}
+if (modalDeleteStore) {
+  modalDeleteStore.addEventListener('click', (e) => {
+    if (e.target === modalDeleteStore) closeDeleteStoreModal();
+  });
+}
+if (deleteStoreSlugInput) {
+  deleteStoreSlugInput.addEventListener('input', () => {
+    const matches =
+      Boolean(pendingDeleteStore) &&
+      deleteStoreSlugInput.value.trim() === pendingDeleteStore.slug;
+    btnConfirmDeleteStore.disabled = !matches;
+  });
+}
+if (formDeleteStore) {
+  formDeleteStore.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!pendingDeleteStore) return;
+    if (deleteStoreSlugInput.value.trim() !== pendingDeleteStore.slug) return;
+
+    deleteStoreError.classList.add('hidden');
+    btnConfirmDeleteStore.disabled = true;
+    const orig = btnConfirmDeleteStore.textContent;
+    btnConfirmDeleteStore.textContent = 'Eliminando...';
+
+    try {
+      const storeToDelete = pendingDeleteStore;
+      const res = await fetch(`/api/stores?id=${encodeURIComponent(storeToDelete.id)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        deleteStoreError.textContent = data.error || 'No se pudo eliminar la tienda.';
+        deleteStoreError.classList.remove('hidden');
+        btnConfirmDeleteStore.disabled = false;
+        btnConfirmDeleteStore.textContent = orig;
+        return;
+      }
+
+      closeDeleteStoreModal();
+      try {
+        localStorage.removeItem('tiendita_active_store');
+      } catch {
+        // Ignorar
+      }
+
+      // Recargar la lista fresca de tiendas del usuario
+      const reloadRes = await fetch('/api/stores', { credentials: 'same-origin' });
+      const reloadData = reloadRes.ok ? await reloadRes.json() : { stores: [] };
+      stores = Array.isArray(reloadData.stores) ? reloadData.stores : [];
+      activeStoreId = null;
+      renderStoreSelector();
+      syncHeaderStoreLink();
+
+      if (stores.length > 0) {
+        selectStore(stores[0].id);
+      } else {
+        showOnboardingView({ isAdditional: false });
+      }
+
+      showToast(`Tienda "${storeToDelete.name}" eliminada permanentemente.`, 'success');
+    } catch {
+      deleteStoreError.textContent = 'Error de conexión al eliminar la tienda.';
+      deleteStoreError.classList.remove('hidden');
+      btnConfirmDeleteStore.disabled = false;
+    } finally {
+      btnConfirmDeleteStore.textContent = orig;
     }
   });
 }
