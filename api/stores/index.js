@@ -190,7 +190,8 @@ export default async function handler(req, res) {
             whatsapp_number,
             banner_text,
             payment_methods,
-            brand_theme
+            brand_theme,
+            daily_ai_limit
           )
           VALUES (
             ${session.userId},
@@ -199,7 +200,8 @@ export default async function handler(req, res) {
             ${waCheck.value},
             ${bannerText},
             ${JSON.stringify(paymentMethods)}::jsonb,
-            ${JSON.stringify(brandTheme)}::jsonb
+            ${JSON.stringify(brandTheme)}::jsonb,
+            3
           )
           RETURNING
             id,

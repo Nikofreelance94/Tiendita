@@ -4,16 +4,12 @@ import { checkAndConsumeAiQuota, refundAiQuotaLog } from '../../_lib/aiQuota.js'
 import { callGeminiJson, getGeminiConfig } from '../../_lib/gemini.js';
 
 const GOALS = {
-  lanzamiento: 'Lanzamiento / apertura de tanda disponible hoy',
+  lanzamiento: 'Lanzamiento / apertura de tanda disponible',
   urgencia: 'Urgencia por últimas unidades disponibles en inventario',
   promo_combo: 'Promoción de combos armables o anchetas de regalo',
 };
 
-const CHANNELS = {
-  whatsapp_estado: 'Estado de WhatsApp (muy breve, directo y fácil de leer en 3 segundos)',
-  instagram_story: 'Historia de Instagram (visual, cercano, con llamado claro al enlace)',
-  difusion_whatsapp: 'Mensaje de lista de difusión de WhatsApp (cálido, conversacional y claro)',
-};
+const PUBLIC_ORIGIN = 'https://tiendita.nikofreelance.app';
 
 const copFormatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
@@ -22,6 +18,12 @@ const copFormatter = new Intl.NumberFormat('es-CO', {
 
 function formatCOP(val) {
   return `$${copFormatter.format(Math.max(0, Math.round(Number(val) || 0)))}`;
+}
+
+function ensureStoreUrl(text, storeUrl) {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  return clean.includes(storeUrl) ? clean : `${clean}\n${storeUrl}`;
 }
 
 export default async function handler(req, res) {
@@ -37,7 +39,6 @@ export default async function handler(req, res) {
     if (!ctx) return;
 
     const goal = GOALS[body.goal] ? body.goal : 'lanzamiento';
-    const channel = CHANNELS[body.channel] ? body.channel : 'whatsapp_estado';
 
     if (!getGeminiConfig().configured) {
       return sendJson(res, 500, {
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
         ORDER BY stock_qty ASC, sort_order ASC
       `,
       ctx.sql`
-        SELECT name, base_price_cop, pick_count, fixed_items_text, package_stock_limit
+        SELECT name, pricing_mode, base_price_cop, discount_cop, pick_count, fixed_items_text, package_stock_limit
         FROM combos
         WHERE store_id = ${ctx.store.id} AND is_active = TRUE
         ORDER BY sort_order ASC
@@ -72,11 +73,11 @@ export default async function handler(req, res) {
 
     const inStockProducts = products.filter((p) => p.stock_qty > 0);
     const lowStockProducts = inStockProducts.filter((p) => p.stock_qty <= 5);
-    const storeUrl = `https://tiendita.vercel.app/${ctx.store.slug}`;
+    const storeUrl = `${PUBLIC_ORIGIN}/${ctx.store.slug}`;
 
     const inventorySummary = [
       inStockProducts.length > 0
-        ? 'Productos disponibles hoy: ' +
+        ? 'Productos disponibles: ' +
           inStockProducts
             .slice(0, 12)
             .map((p) => `${p.name} (${formatCOP(p.price_cop)}, stock: ${p.stock_qty} uds)`)
@@ -93,10 +94,13 @@ export default async function handler(req, res) {
         ? 'Combos armables: ' +
           combos
             .slice(0, 6)
-            .map(
-              (c) =>
-                `${c.name} desde ${formatCOP(c.base_price_cop)} (elige ${c.pick_count}${c.fixed_items_text ? `, ${c.fixed_items_text}` : ''}${c.package_stock_limit !== null ? `, tope ${c.package_stock_limit} empaques` : ''})`
-            )
+            .map((c) => {
+              const priceDesc =
+                c.pricing_mode === 'dynamic'
+                  ? `suma dinámica${c.discount_cop > 0 ? ` con ${formatCOP(c.discount_cop)} de descuento` : ''}`
+                  : `desde ${formatCOP(c.base_price_cop)}`;
+              return `${c.name} (${priceDesc}, elige ${c.pick_count}${c.fixed_items_text ? `, ${c.fixed_items_text}` : ''}${c.package_stock_limit !== null ? `, tope ${c.package_stock_limit} empaques` : ''})`;
+            })
             .join('; ')
         : 'Sin combos armables registrados.',
     ].join('\n');
@@ -104,33 +108,40 @@ export default async function handler(req, res) {
     const responseSchema = {
       type: 'OBJECT',
       properties: {
-        copies: {
-          type: 'ARRAY',
-          items: { type: 'STRING' },
-          minItems: 3,
-          maxItems: 3,
-          description: 'Exactamente 3 variaciones cortas, cálidas y naturales listas para publicar',
+        whatsapp_estado: {
+          type: 'STRING',
+          description: '1 texto muy breve, directo y fácil de leer en 3 segundos para Estado de WhatsApp.',
+        },
+        instagram_story: {
+          type: 'STRING',
+          description: '1 texto visual, cercano y con llamado claro al enlace para Historia de Instagram.',
+        },
+        difusion_whatsapp: {
+          type: 'STRING',
+          description: '1 mensaje cercano, conversacional y listo para reenviar en lista de difusión de WhatsApp.',
         },
       },
-      required: ['copies'],
+      required: ['whatsapp_estado', 'instagram_story', 'difusion_whatsapp'],
     };
 
     const systemPrompt =
       'Eres un redactor experto en ventas cercanas para emprendedores colombianos. ' +
       'Redacta textos cortos, cálidos y naturales en español de Colombia (sin sonar a bot, sin clichés exagerados ni exceso de emojis: máximo 1 o 2 emojis sobrios por texto). ' +
       'Usa SIEMPRE los datos reales de inventario y precios en pesos colombianos ($20.000, sin decimales). ' +
-      `Cada una de las 3 variaciones DEBE incluir el enlace exacto ${storeUrl}.`;
+      `CADA UNO de los 3 textos DEBE incluir el enlace exacto ${storeUrl}.`;
 
     const userPrompt = [
       `Nombre de la tienda: ${ctx.store.name}`,
       `Enlace del catálogo: ${storeUrl}`,
       `Objetivo: ${GOALS[goal]}`,
-      `Canal: ${CHANNELS[channel]}`,
       '',
       'Inventario real actual:',
       inventorySummary,
       '',
-      'Genera exactamente 3 variaciones distintas (una más breve, una más cálida/descriptiva y una con llamado directo a pedir hoy).',
+      'Genera exactamente 1 texto optimizado para cada uno de estos 3 canales:',
+      '1. whatsapp_estado: Estado de WhatsApp (muy breve y directo).',
+      '2. instagram_story: Historia de Instagram (visual y con llamado al enlace).',
+      '3. difusion_whatsapp: Lista de difusión / mensaje de WhatsApp (cercano y listo para reenviar).',
     ].join('\n');
 
     let aiResult;
@@ -148,25 +159,21 @@ export default async function handler(req, res) {
       });
     }
 
-    const rawCopies = Array.isArray(aiResult?.copies) ? aiResult.copies : [];
-    const copies = rawCopies
-      .map((txt) => {
-        const clean = String(txt || '').trim();
-        if (!clean) return '';
-        return clean.includes(storeUrl) ? clean : `${clean}\n${storeUrl}`;
-      })
-      .filter(Boolean)
-      .slice(0, 3);
+    const channels = {
+      whatsapp_estado: ensureStoreUrl(aiResult?.whatsapp_estado, storeUrl),
+      instagram_story: ensureStoreUrl(aiResult?.instagram_story, storeUrl),
+      difusion_whatsapp: ensureStoreUrl(aiResult?.difusion_whatsapp, storeUrl),
+    };
 
-    if (copies.length === 0) {
+    if (!channels.whatsapp_estado || !channels.instagram_story || !channels.difusion_whatsapp) {
       await refundAiQuotaLog(quotaResult.logId);
       return sendJson(res, 502, {
-        error: 'Gemini no devolvió variaciones de texto válidas. Intenta de nuevo.',
+        error: 'Gemini no devolvió los 3 canales completos. Intenta de nuevo.',
       });
     }
 
     return sendJson(res, 200, {
-      copies,
+      channels,
       quota: {
         used: quotaResult.used,
         remaining: quotaResult.remaining,

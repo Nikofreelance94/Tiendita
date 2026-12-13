@@ -61,7 +61,7 @@ export async function getAiQuotaStatus(storeId) {
     `,
   ]);
 
-  const limit = Math.max(0, Number(storeRows[0]?.daily_ai_limit ?? 10));
+  const limit = Math.max(0, Number(storeRows[0]?.daily_ai_limit ?? 3));
   const used = Math.max(0, Number(countRows[0]?.used ?? 0));
   const remaining = Math.max(0, limit - used);
 
@@ -106,7 +106,7 @@ export async function checkAndConsumeAiQuota(storeId, actionType, req = null) {
     `,
   ]);
 
-  const limit = Math.max(0, Number(storeRows[0]?.daily_ai_limit ?? 10));
+  const limit = Math.max(0, Number(storeRows[0]?.daily_ai_limit ?? 3));
   const used = Math.max(0, Number(countRows[0]?.used ?? 0));
 
   if (used >= limit) {

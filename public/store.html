@@ -7,6 +7,7 @@
     <meta name="description" content="Explora el catálogo disponible y haz tu pedido directo por WhatsApp." />
     <meta name="theme-color" content="#4A2C5A" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tiendita.nikofreelance.app/" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Catálogo — Tiendita" />
     <meta property="og:description" content="Pide fácil y rápido directo por WhatsApp." />
@@ -196,9 +197,6 @@
               autocomplete="off"
             />
           </div>
-
-          <!-- Contenedor para Cloudflare Turnstile invisible -->
-          <div id="turnstile-container"></div>
         </form>
 
         <div class="sheet-foot">
@@ -227,11 +225,14 @@
       </div>
     </div>
 
+    <!-- Contenedor estable de Cloudflare Turnstile pre-cargado al abrir la tienda -->
+    <div id="turnstile-container" class="turnstile-slot" aria-live="polite"></div>
+
     <div id="store-toast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <!-- Footer fijo obligatorio -->
     <footer id="store-footer" class="store-footer">
-      Creado con Tiendita · Desarrollado por Nikofreelance
+      Creado con <a href="https://tiendita.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Nikofreelance</a>
     </footer>
 
     <script type="module" src="/js/storeApp.js"></script>

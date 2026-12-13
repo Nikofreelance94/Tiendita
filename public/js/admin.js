@@ -4,6 +4,8 @@ import { createOrdersManager } from './adminOrders.js';
 import { createGraphicsStudio } from './adminGraphics.js';
 
 const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
+const PUBLIC_HOST = 'tiendita.nikofreelance.app';
+const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`;
 
 // Referencias de header y vistas principales
 const viewLoading = document.getElementById('view-loading');
@@ -13,6 +15,7 @@ const bottomNav = document.getElementById('admin-bottom-nav');
 
 const storeSwitcherWrap = document.getElementById('store-switcher-wrap');
 const storeSelector = document.getElementById('store-selector');
+const btnCopyStoreLink = document.getElementById('btn-copy-store-link');
 const btnNewStore = document.getElementById('btn-new-store');
 const btnCancelNewStore = document.getElementById('btn-cancel-new-store');
 const btnViewStore = document.getElementById('btn-view-store');
@@ -87,6 +90,35 @@ let createSlugTouched = false;
 let createPayments = [...DEFAULT_PAYMENTS];
 let editPayments = [...DEFAULT_PAYMENTS];
 let toastTimer = null;
+let copyLinkFeedbackTimer = null;
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback abajo si el navegador restringe Clipboard API
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 function showToast(message, type = 'success') {
   toastEl.textContent = message;
@@ -131,14 +163,14 @@ function renderChips(container, list, onRemove) {
 }
 
 function updateOriginLabels() {
-  const hostDisplay = `${window.location.host}/`;
+  const hostDisplay = `${PUBLIC_HOST}/`;
   createOriginPrefix.textContent = hostDisplay;
   editOriginPrefix.textContent = hostDisplay;
 }
 
 function updateCreateUrlPreview() {
   const slug = normalizeSlugClient(createSlugInput.value) || 'tu-tienda';
-  createUrlPreview.textContent = `${window.location.origin}/${slug}`;
+  createUrlPreview.textContent = `${PUBLIC_ORIGIN}/${slug}`;
 }
 
 function getActiveStore() {
@@ -224,9 +256,42 @@ function syncHeaderStoreLink() {
   if (active) {
     btnViewStore.href = `/${active.slug}`;
     btnViewStore.classList.remove('hidden');
+    if (btnCopyStoreLink) {
+      btnCopyStoreLink.classList.remove('hidden');
+      btnCopyStoreLink.dataset.url = `${PUBLIC_ORIGIN}/${active.slug}`;
+      btnCopyStoreLink.title = `Copiar ${PUBLIC_ORIGIN}/${active.slug}`;
+    }
   } else {
     btnViewStore.classList.add('hidden');
+    if (btnCopyStoreLink) {
+      btnCopyStoreLink.classList.add('hidden');
+      btnCopyStoreLink.dataset.url = '';
+    }
   }
+}
+
+if (btnCopyStoreLink) {
+  btnCopyStoreLink.addEventListener('click', async () => {
+    const active = getActiveStore();
+    if (!active) return;
+    const publicUrl = `${PUBLIC_ORIGIN}/${active.slug}`;
+    const copied = await copyTextToClipboard(publicUrl);
+
+    if (copied) {
+      const labelEl = btnCopyStoreLink.querySelector('.copy-link-label');
+      btnCopyStoreLink.classList.add('is-copied');
+      if (labelEl) labelEl.textContent = '¡Link copiado!';
+      else btnCopyStoreLink.textContent = '¡Link copiado!';
+      clearTimeout(copyLinkFeedbackTimer);
+      copyLinkFeedbackTimer = setTimeout(() => {
+        btnCopyStoreLink.classList.remove('is-copied');
+        if (labelEl) labelEl.textContent = 'Copiar link';
+        else btnCopyStoreLink.textContent = '📋 Copiar link';
+      }, 2000);
+    } else {
+      showToast(`Copia tu enlace: ${publicUrl}`, 'info');
+    }
+  });
 }
 
 function renderStoreSelector() {

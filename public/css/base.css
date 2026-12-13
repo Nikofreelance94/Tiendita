@@ -306,6 +306,17 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
+.site-footer a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: var(--primary);
+}
+
 .hidden {
   display: none !important;
 }

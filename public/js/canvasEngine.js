@@ -1,7 +1,7 @@
 /**
  * Tiendita — Motor Gráfico HTML5 Canvas 2D (1080 × 1920 px)
  * 100% cliente, cero librerías externas.
- * - 3 plantillas dinámicas (Menú de hoy, ¡Últimas unidades!, Destacado / Promo)
+ * - 3 plantillas dinámicas (Productos, ¡Últimas unidades!, Destacado / Promo)
  * - Zonas seguras de WhatsApp Status e Instagram Stories (top >= 180px, bottom >= 220px)
  * - Modo Fondo Propio (Canva) con tarjeta glass/sólida, opacidad y posición vertical
  * - Firma obligatoria en todas las piezas: "Creado con Tiendita · Desarrollado por Nikofreelance"
@@ -15,7 +15,7 @@ export const CANVAS_HEIGHT = 1920;
 const SAFE_TOP = 190;
 const SAFE_BOTTOM = 1690; // Deja 230px libres abajo (>= 220px)
 const MANDATORY_SIGNATURE = 'Creado con Tiendita · Desarrollado por Nikofreelance';
-const PUBLIC_SHORT_DOMAIN = 'tiendita.vercel.app';
+const PUBLIC_SHORT_DOMAIN = 'tiendita.nikofreelance.app';
 
 const ARCHETYPE_STYLES = {
   artesanal: {
@@ -418,7 +418,7 @@ function drawHeaderBrand(ctx, { x, y, w, storeName, logoImg, title, subtitle, th
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const titleLines = wrapTextLines(ctx, title || 'Menú de hoy', w - 40, 2);
+  const titleLines = wrapTextLines(ctx, title || 'Productos', w - 40, 2);
   for (const line of titleLines) {
     ctx.fillText(line, x + w / 2, cursorY);
     cursorY += 72;
@@ -492,7 +492,7 @@ function drawItemPhotoThumb(ctx, img, x, y, size, radius, theme, fallbackEmoji) 
 }
 
 // ========================================================
-// PLANTILLA 1: MENÚ DISPONIBLE HOY
+// PLANTILLA 1: PRODUCTOS
 // ========================================================
 async function renderMenuTemplate(ctx, { box, store, theme, archStyle, title, menuItems, canvaActive }) {
   const padX = 48;
@@ -506,7 +506,7 @@ async function renderMenuTemplate(ctx, { box, store, theme, archStyle, title, me
     w: contentW,
     storeName: store.name,
     logoImg,
-    title: title || 'Menú de hoy',
+    title: title || 'Productos',
     subtitle: store.name,
     theme,
     archStyle,
@@ -868,7 +868,7 @@ async function renderFeaturedTemplate(ctx, { box, store, theme, archStyle, title
     w: contentW,
     storeName: store.name,
     logoImg,
-    title: title || 'Destacado de hoy',
+    title: title || 'Destacado',
     subtitle: store.name,
     theme,
     archStyle,
@@ -1000,7 +1000,7 @@ async function renderFeaturedTemplate(ctx, { box, store, theme, archStyle, title
     } else {
       const stockText =
         featuredItem.stock > 0
-          ? `${featuredItem.stock} ${featuredItem.stock === 1 ? 'unidad disponible hoy' : 'unidades disponibles hoy'}`
+          ? `${featuredItem.stock} ${featuredItem.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}`
           : 'Pregunta por la próxima tanda';
       ctx.fillStyle = '#57534E';
       ctx.font = `700 28px "${archStyle.bodyFont}", sans-serif`;

@@ -138,6 +138,8 @@ let turnstileSiteKey = '';
 let turnstileWidgetId = null;
 let turnstileToken = '';
 let turnstilePromiseResolver = null;
+let turnstileResetTimer = null;
+let turnstileInitPromise = null;
 
 // Carrito: array de líneas
 // Producto: { key, item_type: 'product', product_id, quantity }
@@ -837,13 +839,17 @@ comboSheet.addEventListener('click', (e) => {
 });
 
 // ========================================================
-// CLOUDFLARE TURNSTILE INVISIBLE
+// CLOUDFLARE TURNSTILE PRE-CARGADO (INTERACTION-ONLY)
 // ========================================================
 function loadTurnstileScript() {
   if (window.turnstile) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const existing = document.querySelector('script[data-turnstile="1"]');
     if (existing) {
+      if (window.turnstile) {
+        resolve();
+        return;
+      }
       existing.addEventListener('load', () => resolve(), { once: true });
       existing.addEventListener('error', () => reject(new Error('No cargó Turnstile')), {
         once: true,
@@ -861,40 +867,70 @@ function loadTurnstileScript() {
   });
 }
 
-async function ensureTurnstileWidget() {
-  if (!turnstileSiteKey) return;
-  await loadTurnstileScript();
-  if (!window.turnstile || turnstileWidgetId !== null) return;
-
-  turnstileWidgetId = window.turnstile.render(turnstileContainer, {
-    sitekey: turnstileSiteKey,
-    execution: 'execute',
-    appearance: 'interaction-only',
-    callback(token) {
-      turnstileToken = token;
-      if (turnstilePromiseResolver) {
-        const res = turnstilePromiseResolver;
-        turnstilePromiseResolver = null;
-        res(token);
-      }
-    },
-    'expired-callback'() {
-      turnstileToken = '';
-    },
-    'error-callback'() {
-      turnstileToken = '';
-      if (turnstilePromiseResolver) {
-        const res = turnstilePromiseResolver;
-        turnstilePromiseResolver = null;
-        res('');
-      }
-    },
-  });
+function resetTurnstileWidget() {
+  turnstileToken = '';
+  if (window.turnstile && turnstileWidgetId !== null) {
+    try {
+      window.turnstile.reset(turnstileWidgetId);
+    } catch {
+      // Ignorar si el widget aún no terminó de montar
+    }
+  }
 }
 
-async function obtainTurnstileToken() {
+async function ensureTurnstileWidget() {
+  if (!turnstileSiteKey || !turnstileContainer) return;
+  if (turnstileWidgetId !== null) return;
+  if (turnstileInitPromise) return turnstileInitPromise;
+
+  turnstileInitPromise = (async () => {
+    await loadTurnstileScript();
+    if (!window.turnstile || turnstileWidgetId !== null) return;
+
+    turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+      sitekey: turnstileSiteKey,
+      execution: 'render',
+      appearance: 'interaction-only',
+      retry: 'auto',
+      'retry-interval': 1500,
+      callback(token) {
+        clearTimeout(turnstileResetTimer);
+        turnstileToken = token || '';
+        if (turnstilePromiseResolver && turnstileToken) {
+          const resolve = turnstilePromiseResolver;
+          turnstilePromiseResolver = null;
+          resolve(turnstileToken);
+        }
+      },
+      'expired-callback'() {
+        turnstileToken = '';
+        resetTurnstileWidget();
+      },
+      'error-callback'() {
+        turnstileToken = '';
+        clearTimeout(turnstileResetTimer);
+        turnstileResetTimer = setTimeout(() => {
+          resetTurnstileWidget();
+        }, 1200);
+      },
+    });
+  })().finally(() => {
+    turnstileInitPromise = null;
+  });
+
+  return turnstileInitPromise;
+}
+
+async function obtainTurnstileToken(timeoutMs = 8000) {
   if (!turnstileSiteKey) return '';
-  await ensureTurnstileWidget();
+  if (turnstileToken) return turnstileToken;
+
+  try {
+    await ensureTurnstileWidget();
+  } catch {
+    return '';
+  }
+
   if (turnstileToken) return turnstileToken;
   if (!window.turnstile || turnstileWidgetId === null) return '';
 
@@ -904,7 +940,7 @@ async function obtainTurnstileToken() {
         turnstilePromiseResolver = null;
         resolve('');
       }
-    }, 9000);
+    }, timeoutMs);
 
     turnstilePromiseResolver = (tok) => {
       clearTimeout(timer);
@@ -912,12 +948,25 @@ async function obtainTurnstileToken() {
     };
 
     try {
-      window.turnstile.reset(turnstileWidgetId);
-      window.turnstile.execute(turnstileWidgetId);
+      if (typeof window.turnstile.getResponse === 'function') {
+        const existingResp = window.turnstile.getResponse(turnstileWidgetId);
+        if (existingResp) {
+          turnstileToken = existingResp;
+          clearTimeout(timer);
+          turnstilePromiseResolver = null;
+          resolve(existingResp);
+          return;
+        }
+      }
+      if (typeof window.turnstile.execute === 'function') {
+        window.turnstile.execute(turnstileWidgetId);
+      }
     } catch {
-      clearTimeout(timer);
-      turnstilePromiseResolver = null;
-      resolve('');
+      try {
+        window.turnstile.reset(turnstileWidgetId);
+      } catch {
+        // Esperar hasta que expire timeoutMs
+      }
     }
   });
 }
@@ -1084,12 +1133,30 @@ checkoutForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  // Aplicar cooldown de 5 segundos al botón para evitar envíos duplicados
+  // 1. Esperar automáticamente a Turnstile (hasta 8s) sin mostrar error prematuro
+  let token = '';
+  if (turnstileSiteKey) {
+    if (!turnstileToken) {
+      btnSubmitOrder.disabled = true;
+      btnSubmitOrder.textContent = 'Verificando seguridad...';
+    }
+    token = await obtainTurnstileToken(8000);
+
+    if (!token) {
+      resetTurnstileWidget();
+      btnSubmitOrder.disabled = cart.length === 0;
+      btnSubmitOrder.textContent = 'Confirmar y enviar por WhatsApp →';
+      checkoutError.textContent =
+        'No pudimos completar la verificación automática. Toca de nuevo para reintentar.';
+      checkoutError.classList.remove('hidden');
+      return;
+    }
+  }
+
+  // 2. Aplicar cooldown de 5 segundos al botón para evitar envíos duplicados
   startSubmitCooldown(5);
 
   try {
-    const token = await obtainTurnstileToken();
-
     const payload = {
       slug: storeData.slug,
       customer_name: customerName,
@@ -1122,14 +1189,7 @@ checkoutForm.addEventListener('submit', async (e) => {
     });
 
     const data = await res.json();
-    turnstileToken = '';
-    if (window.turnstile && turnstileWidgetId !== null) {
-      try {
-        window.turnstile.reset(turnstileWidgetId);
-      } catch {
-        // Ignorar
-      }
-    }
+    resetTurnstileWidget();
 
     if (!res.ok) {
       checkoutError.textContent = data.error || 'No se pudo procesar tu pedido.';
@@ -1141,6 +1201,11 @@ checkoutForm.addEventListener('submit', async (e) => {
     cart = [];
     renderCatalog();
     renderCartBar();
+
+    // Pre-cargar e inicializar Cloudflare Turnstile desde el inicio para que el token esté listo al hacer checkout
+    if (turnstileSiteKey) {
+      ensureTurnstileWidget().catch(() => {});
+    }
     renderCheckoutItems();
 
     checkoutSuccess.textContent = `¡Pedido ${data.order_code} creado por ${formatCOP(data.total_cop)}! Abriendo WhatsApp...`;
@@ -1208,6 +1273,8 @@ async function initStore() {
     document.title = `${storeData.name} — Tiendita`;
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) ogTitle.setAttribute('content', `${storeData.name} — Catálogo en Tiendita`);
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', `https://tiendita.nikofreelance.app/${storeData.slug}`);
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) {
       ogDesc.setAttribute(
@@ -1250,6 +1317,11 @@ async function initStore() {
 
     renderCatalog();
     renderCartBar();
+
+    // Pre-cargar e inicializar Cloudflare Turnstile desde el inicio para que el token esté listo al hacer checkout
+    if (turnstileSiteKey) {
+      ensureTurnstileWidget().catch(() => {});
+    }
   } catch {
     viewLoading.classList.add('hidden');
     notFoundMsg.textContent = 'No pudimos cargar el catálogo. Revisa tu conexión e intenta de nuevo.';

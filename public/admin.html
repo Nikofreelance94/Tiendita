@@ -7,6 +7,7 @@
     <meta name="description" content="Gestiona productos, combos armables, pedidos, gráficos 1080x1920 e identidad visual de tu Tiendita." />
     <meta name="theme-color" content="#1F4D36" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tiendita.nikofreelance.app/admin" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Panel de Administración — Tiendita" />
     <meta property="og:description" content="Administra tu catálogo, inventario y pedidos por WhatsApp desde cualquier dispositivo." />
@@ -32,6 +33,15 @@
           <div id="store-switcher-wrap" class="store-switcher hidden">
             <label for="store-selector" class="sr-only">Seleccionar tienda</label>
             <select id="store-selector" class="select"></select>
+            <button
+              type="button"
+              id="btn-copy-store-link"
+              class="btn btn--secondary btn--sm copy-link-btn hidden"
+              aria-label="Copiar enlace público de tu tienda"
+            >
+              <span aria-hidden="true">🔗</span>
+              <span class="copy-link-label">Copiar link</span>
+            </button>
             <button type="button" id="btn-new-store" class="btn btn--secondary btn--sm">
               + Nueva tienda
             </button>
@@ -372,13 +382,20 @@
                     150 KB) y extraemos tu paleta de colores.
                   </p>
 
-                  <label class="logo-dropzone" id="logo-dropzone">
-                    <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp" />
-                    <strong>Toca para subir tu logo</strong>
-                    <p class="field__hint" style="margin-top: 4px;">
+                  <div class="logo-dropzone" id="logo-dropzone">
+                    <input
+                      type="file"
+                      id="logo-file-input"
+                      class="sr-only"
+                      accept="image/png,image/jpeg,image/webp"
+                    />
+                    <label for="logo-file-input" class="btn btn--secondary logo-upload-btn">
+                      Seleccionar archivo
+                    </label>
+                    <p id="logo-file-name" class="logo-file-name">
                       PNG, JPG o WebP · Se procesa al instante en tu dispositivo
                     </p>
-                  </label>
+                  </div>
 
                   <div id="logo-workspace" class="logo-workspace hidden">
                     <div class="checkerboard">
@@ -466,7 +483,7 @@
                 <details id="ai-brand-details" class="ai-details">
                   <summary>
                     <span>✨ Optimizar identidad con IA</span>
-                    <span id="ai-brand-quota" class="meta-pill">10 / 10 hoy</span>
+                    <span id="ai-brand-quota" class="meta-pill">3 / 3 hoy</span>
                   </summary>
                   <div class="ai-details__body">
                     <p class="field__hint">
@@ -591,7 +608,7 @@
                     </div>
 
                     <div class="preview-footer">
-                      Creado con Tiendita · Desarrollado por Nikofreelance
+                      Creado con <a href="https://tiendita.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Nikofreelance</a>
                     </div>
                   </div>
                 </div>
@@ -747,7 +764,7 @@
                   <span class="field__label">1. Elige una plantilla</span>
                   <div id="graphics-template-selector" class="graphics-template-grid" role="radiogroup" aria-label="Plantillas gráficas">
                     <button type="button" class="template-btn is-selected" data-template="menu" role="radio" aria-checked="true">
-                      <span class="template-btn__title">📋 Menú de hoy</span>
+                      <span class="template-btn__title">📋 Productos</span>
                       <span class="template-btn__sub">Productos y combos con stock</span>
                     </button>
                     <button type="button" class="template-btn" data-template="urgency" role="radio" aria-checked="false">
@@ -764,7 +781,7 @@
                 <div class="stack" style="gap: 14px;">
                   <div class="field">
                     <label for="gfx-title" class="field__label">Título de la pieza</label>
-                    <input id="gfx-title" type="text" class="input" maxlength="60" value="Menú de hoy" />
+                    <input id="gfx-title" type="text" class="input" maxlength="60" value="Productos" />
                   </div>
 
                   <!-- Control exclusivo Plantilla 2: Umbral -->
@@ -883,37 +900,26 @@
                   <h2 id="ai-copy-title" class="section-title" style="font-size: 1.12rem; margin: 0;">
                     ✨ Generar texto para publicar con IA
                   </h2>
-                  <span id="ai-copy-quota" class="meta-pill">10 / 10 hoy</span>
+                  <span id="ai-copy-quota" class="meta-pill">3 / 3 hoy</span>
                 </div>
                 <p class="field__hint" style="margin-bottom: 14px;">
-                  Redacta 3 variaciones naturales en español colombiano usando tu inventario real
-                  y tu enlace público.
+                  En 1 solo crédito genera 1 texto optimizado para Estado de WhatsApp, Historia de
+                  Instagram y Difusión de WhatsApp usando tu inventario real y tu enlace oficial.
                 </p>
 
                 <div id="ai-copy-error" class="alert alert--error hidden" style="margin-bottom: 12px;"></div>
 
-                <div class="form-grid-2" style="margin-bottom: 12px;">
-                  <div class="field">
-                    <label for="ai-copy-goal" class="field__label">Objetivo</label>
-                    <select id="ai-copy-goal" class="select">
-                      <option value="lanzamiento">Lanzamiento / Hoy</option>
-                      <option value="urgencia">Urgencia (últimas uds)</option>
-                      <option value="promo_combo">Promo de combos</option>
-                    </select>
-                  </div>
-
-                  <div class="field">
-                    <label for="ai-copy-channel" class="field__label">Canal</label>
-                    <select id="ai-copy-channel" class="select">
-                      <option value="whatsapp_estado">Estado WhatsApp</option>
-                      <option value="instagram_story">Historia Instagram</option>
-                      <option value="difusion_whatsapp">Difusión WhatsApp</option>
-                    </select>
-                  </div>
+                <div class="field" style="margin-bottom: 12px;">
+                  <label for="ai-copy-goal" class="field__label">Objetivo de la publicación</label>
+                  <select id="ai-copy-goal" class="select">
+                    <option value="lanzamiento">Lanzamiento / Tanda disponible</option>
+                    <option value="urgencia">Urgencia (últimas uds)</option>
+                    <option value="promo_combo">Promo de combos</option>
+                  </select>
                 </div>
 
                 <button type="button" id="btn-ai-copy-run" class="btn btn--primary btn--full">
-                  ✨ Generar 3 textos con IA
+                  ✨ Generar textos para los 3 canales
                 </button>
 
                 <div id="ai-copies-list" class="ai-copies-list hidden"></div>
@@ -923,6 +929,10 @@
         </section>
       </div>
     </main>
+
+    <footer class="site-footer admin-page-footer">
+      Creado con <a href="https://tiendita.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Nikofreelance</a>
+    </footer>
 
     <!-- Navegación inferior estilo app móvil -->
     <nav id="admin-bottom-nav" class="bottom-nav hidden" aria-label="Navegación principal del panel">

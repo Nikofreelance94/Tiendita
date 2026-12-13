@@ -122,35 +122,36 @@ async function verifyTurnstileToken(token, remoteIp) {
 }
 
 function buildWhatsAppMessage({ storeName, orderCode, customerName, paymentMethod, lines, totalCop }) {
-  const out = [
-    `*Pedido ${orderCode} — ${storeName}*`,
-    `Cliente: ${customerName}`,
-    '',
-    '*Detalle del pedido:*',
-  ];
+  const out = [`¡Hola ${storeName}! Soy ${customerName} y quiero:`];
 
   for (const line of lines) {
     const lineTotal = line.unit_price_cop * line.quantity;
-    out.push(`• ${line.quantity}× ${line.item_name_snapshot} — ${formatCOP(lineTotal)}`);
+    out.push(`• ${line.quantity}x ${line.item_name_snapshot} (${formatCOP(lineTotal)})`);
 
-    if (line.item_type === 'combo' && Array.isArray(line.selected_components)) {
-      for (const comp of line.selected_components) {
-        let priceNote = '';
-        if (comp.pricing_mode === 'dynamic') {
-          priceNote = ` (${formatCOP(comp.price_cop)} c/u)`;
-        } else if (comp.surcharge_cop > 0) {
-          priceNote = ` (+${formatCOP(comp.surcharge_cop)} c/u)`;
-        }
-        out.push(`   - ${comp.quantity}× ${comp.name}${priceNote}`);
-      }
+    if (
+      line.item_type === 'combo' &&
+      Array.isArray(line.selected_components) &&
+      line.selected_components.length > 0
+    ) {
+      const flavorsSummary = line.selected_components
+        .map((comp) => {
+          let priceNote = '';
+          if (comp.pricing_mode === 'dynamic') {
+            priceNote = ` ${formatCOP(comp.price_cop)} c/u`;
+          } else if (comp.surcharge_cop > 0) {
+            priceNote = ` +${formatCOP(comp.surcharge_cop)} c/u`;
+          }
+          return `${comp.quantity}x ${comp.name}${priceNote}`;
+        })
+        .join(', ');
+      out.push(`  (Sabores: ${flavorsSummary})`);
     }
   }
 
   out.push('');
-  out.push(`*Total productos:* ${formatCOP(totalCop)}`);
-  out.push(`*Medio de pago:* ${paymentMethod}`);
-  out.push('');
-  out.push('_El domicilio o punto de entrega se acuerda directamente por este chat._');
+  out.push(`Total productos: ${formatCOP(totalCop)}`);
+  out.push(`Pagaré con ${paymentMethod}.`);
+  out.push(`(Pedido ${orderCode} · Quedo atento para coordinar la entrega)`);
 
   return out.join('\n');
 }

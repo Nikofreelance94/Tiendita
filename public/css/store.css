@@ -838,6 +838,33 @@ input {
   background: var(--surface);
 }
 
+.store-footer a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.store-footer a:hover {
+  color: var(--brand-primary);
+}
+
+/* Contenedor estable de Turnstile montado al cargar la tienda */
+.turnstile-slot {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 68;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.turnstile-slot > * {
+  pointer-events: auto;
+}
+
 .store-footer.has-cart {
   padding-bottom: 92px;
 }

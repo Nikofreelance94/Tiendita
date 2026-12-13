@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS stores (
   webhook_url TEXT DEFAULT '',
   plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
   max_products INTEGER NOT NULL DEFAULT 30,
-  daily_ai_limit INTEGER NOT NULL DEFAULT 10,
+  daily_ai_limit INTEGER NOT NULL DEFAULT 3,
   order_seq INTEGER NOT NULL DEFAULT 0,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

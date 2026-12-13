@@ -2,10 +2,16 @@ import { exportCanvasToPngBlob, renderStoryCanvas } from './canvasEngine.js';
 import { processCanvaBackground } from './imageProcessor.js';
 
 const DEFAULT_TITLES = {
-  menu: 'Menú de hoy',
+  menu: 'Productos',
   urgency: '¡Últimas unidades!',
-  featured: 'Destacado de hoy',
+  featured: 'Destacado',
 };
+
+const COPY_CHANNELS_META = [
+  { key: 'whatsapp_estado', label: 'Estado de WhatsApp', icon: '💬' },
+  { key: 'instagram_story', label: 'Historia de Instagram', icon: '📸' },
+  { key: 'difusion_whatsapp', label: 'Difusión de WhatsApp', icon: '📣' },
+];
 
 /**
  * Controlador de la pestaña Gráficos (Motor Canvas 1080×1920 + Modo Fondo Propio Canva).
@@ -46,7 +52,6 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
   const aiCopyQuotaEl = document.getElementById('ai-copy-quota');
   const aiCopyErrorEl = document.getElementById('ai-copy-error');
   const aiCopyGoalSelect = document.getElementById('ai-copy-goal');
-  const aiCopyChannelSelect = document.getElementById('ai-copy-channel');
   const btnAiCopyRun = document.getElementById('btn-ai-copy-run');
   const aiCopiesListEl = document.getElementById('ai-copies-list');
 
@@ -149,7 +154,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     featuredWrap.classList.toggle('hidden', activeTemplate !== 'featured');
 
     if (!titleEditedManually) {
-      titleInput.value = DEFAULT_TITLES[activeTemplate] || 'Menú de hoy';
+      titleInput.value = DEFAULT_TITLES[activeTemplate] || 'Productos';
     }
   }
 
@@ -415,7 +420,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
       const shareData = {
         files: [pngFile],
         title: `${currentStore.name} — ${titleInput.value.trim() || DEFAULT_TITLES[activeTemplate]}`,
-        text: `Pide directo en tiendita.vercel.app/${currentStore.slug}`,
+        text: `Pide directo en https://tiendita.nikofreelance.app/${currentStore.slug}`,
       };
 
       if (
@@ -475,7 +480,6 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
           body: JSON.stringify({
             storeId: currentStore.id,
             goal: aiCopyGoalSelect.value,
-            channel: aiCopyChannelSelect.value,
           }),
         });
         const data = await res.json();
@@ -492,15 +496,19 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         }
 
         aiCopiesListEl.innerHTML = '';
-        (data.copies || []).forEach((copyText, idx) => {
+        const channelsData = data.channels || {};
+        COPY_CHANNELS_META.forEach((ch) => {
+          const copyText = String(channelsData[ch.key] || '').trim();
+          if (!copyText) return;
+
           const card = document.createElement('div');
           card.className = 'ai-copy-card';
 
           const head = document.createElement('div');
           head.className = 'ai-copy-card__head';
           const label = document.createElement('strong');
-          label.style.fontSize = '0.8rem';
-          label.textContent = `Opción ${idx + 1}`;
+          label.style.fontSize = '0.84rem';
+          label.textContent = `${ch.icon} ${ch.label}`;
 
           const btnCopy = document.createElement('button');
           btnCopy.type = 'button';
@@ -509,7 +517,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
           btnCopy.addEventListener('click', async () => {
             try {
               await copyTextToClipboard(copyText);
-              showToast(`Opción ${idx + 1} copiada al portapapeles.`, 'success');
+              showToast(`Texto de ${ch.label} copiado al portapapeles.`, 'success');
             } catch {
               showToast('No se pudo copiar el texto automáticamente.', 'error');
             }

@@ -5,7 +5,7 @@ import { getQueryParam, isUuid } from '../_lib/storeAccess.js';
 import { deleteStoreCompletely } from '../_lib/deleteStore.js';
 
 const PLAN_DEFAULTS = {
-  free: { max_products: 30, daily_ai_limit: 10 },
+  free: { max_products: 30, daily_ai_limit: 3 },
   pro: { max_products: 200, daily_ai_limit: 50 },
 };
 

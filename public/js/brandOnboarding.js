@@ -50,6 +50,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
   // Controles de logo
   const dropzone = document.getElementById('logo-dropzone');
   const fileInput = document.getElementById('logo-file-input');
+  const logoFileNameEl = document.getElementById('logo-file-name');
   const logoWorkspace = document.getElementById('logo-workspace');
   const logoProcessedImg = document.getElementById('logo-processed-img');
   const logoSizeBadge = document.getElementById('logo-size-badge');
@@ -232,11 +233,24 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
 
   async function handleFileSelected(file) {
     if (!file) return;
+    if (logoFileNameEl) {
+      logoFileNameEl.textContent = `Cargando: ${file.name}`;
+      logoFileNameEl.classList.add('is-loaded');
+    }
     try {
       loadedSource = await loadImageFile(file);
       await runLogoProcessing({ applyExtractedColors: true });
+      if (logoFileNameEl) {
+        logoFileNameEl.textContent = `✓ ${file.name}`;
+        logoFileNameEl.title = file.name;
+        logoFileNameEl.classList.add('is-loaded');
+      }
       showToast('Logo limpio y paleta extraída automáticamente.', 'success');
     } catch (err) {
+      if (logoFileNameEl) {
+        logoFileNameEl.textContent = 'PNG, JPG o WebP · Se procesa al instante en tu dispositivo';
+        logoFileNameEl.classList.remove('is-loaded');
+      }
       showToast(err.message || 'Error al cargar el archivo.', 'error');
     } finally {
       fileInput.value = '';
@@ -294,6 +308,11 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
     logoRemovedByUser = true;
     logoWorkspace.classList.add('hidden');
     btnReextractColors.classList.add('hidden');
+    if (logoFileNameEl) {
+      logoFileNameEl.textContent = 'PNG, JPG o WebP · Se procesa al instante en tu dispositivo';
+      logoFileNameEl.removeAttribute('title');
+      logoFileNameEl.classList.remove('is-loaded');
+    }
     renderLivePreview();
   });
 
@@ -552,8 +571,18 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
       logoSizeBadge.textContent = 'Logo guardado';
       logoWorkspace.classList.remove('hidden');
       bgRemovalControls.classList.add('hidden');
+      if (logoFileNameEl) {
+        logoFileNameEl.textContent = '✓ Logo guardado en tu tienda';
+        logoFileNameEl.removeAttribute('title');
+        logoFileNameEl.classList.add('is-loaded');
+      }
     } else {
       logoWorkspace.classList.add('hidden');
+      if (logoFileNameEl) {
+        logoFileNameEl.textContent = 'PNG, JPG o WebP · Se procesa al instante en tu dispositivo';
+        logoFileNameEl.removeAttribute('title');
+        logoFileNameEl.classList.remove('is-loaded');
+      }
     }
 
     applyPaletteInputs();
