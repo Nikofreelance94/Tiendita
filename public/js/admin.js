@@ -69,6 +69,16 @@ const btnTestWebhook = document.getElementById('btn-test-webhook');
 const webhookTestFeedback = document.getElementById('webhook-test-feedback');
 const btnSaveSettings = document.getElementById('btn-save-settings');
 
+// Bloque compacto de contraseña de cuenta
+const accountPasswordDesc = document.getElementById('account-password-desc');
+const accountPasswordFeedback = document.getElementById('account-password-feedback');
+const formAccountPassword = document.getElementById('form-account-password');
+const accountCurrentPwWrap = document.getElementById('account-current-pw-wrap');
+const accountCurrentPwInput = document.getElementById('account-current-pw');
+const accountNewPwInput = document.getElementById('account-new-pw');
+const accountConfirmPwInput = document.getElementById('account-confirm-pw');
+const btnSaveAccountPassword = document.getElementById('btn-save-account-password');
+
 // Modal de eliminación permanente de tienda (Zona de peligro)
 const btnOpenDeleteStore = document.getElementById('btn-open-delete-store');
 const modalDeleteStore = document.getElementById('modal-delete-store');
@@ -85,6 +95,7 @@ const toastEl = document.getElementById('toast');
 
 let stores = [];
 let activeStoreId = null;
+let currentUserHasPassword = false;
 let activeMainNav = 'catalog';
 let createSlugTouched = false;
 let createPayments = [...DEFAULT_PAYMENTS];
@@ -742,6 +753,100 @@ if (formDeleteStore) {
   });
 }
 
+function syncAccountPasswordUI() {
+  if (!accountCurrentPwWrap || !btnSaveAccountPassword) return;
+  accountCurrentPwWrap.classList.toggle('hidden', !currentUserHasPassword);
+  if (accountCurrentPwInput) {
+    accountCurrentPwInput.required = currentUserHasPassword;
+  }
+  btnSaveAccountPassword.textContent = currentUserHasPassword
+    ? 'Cambiar contraseña'
+    : 'Establecer contraseña';
+  if (accountPasswordDesc) {
+    accountPasswordDesc.textContent = currentUserHasPassword
+      ? 'Tu cuenta ya tiene contraseña activa. Puedes cambiarla ingresando tu contraseña actual.'
+      : 'Si entraste con Enlace Mágico, establece una contraseña para ingresar más rápido cuando quieras.';
+  }
+}
+
+if (formAccountPassword) {
+  formAccountPassword.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (accountPasswordFeedback) {
+      accountPasswordFeedback.textContent = '';
+      accountPasswordFeedback.className = 'alert hidden';
+    }
+
+    const currentPassword = accountCurrentPwInput?.value || '';
+    const newPassword = accountNewPwInput?.value || '';
+    const confirmPassword = accountConfirmPwInput?.value || '';
+
+    if (currentUserHasPassword && !currentPassword) {
+      accountPasswordFeedback.textContent = 'Ingresa tu contraseña actual.';
+      accountPasswordFeedback.className = 'alert alert--error';
+      accountCurrentPwInput?.focus();
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      accountPasswordFeedback.textContent =
+        'La nueva contraseña debe tener al menos 8 caracteres.';
+      accountPasswordFeedback.className = 'alert alert--error';
+      accountNewPwInput?.focus();
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      accountPasswordFeedback.textContent = 'Las contraseñas no coinciden.';
+      accountPasswordFeedback.className = 'alert alert--error';
+      accountConfirmPwInput?.focus();
+      return;
+    }
+
+    btnSaveAccountPassword.disabled = true;
+    const origLabel = btnSaveAccountPassword.textContent;
+    btnSaveAccountPassword.textContent = 'Guardando...';
+
+    try {
+      const res = await fetch('/api/auth/set-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        accountPasswordFeedback.textContent =
+          data.error || 'No se pudo guardar la contraseña.';
+        accountPasswordFeedback.className = 'alert alert--error';
+        return;
+      }
+
+      currentUserHasPassword = true;
+      formAccountPassword.reset();
+      syncAccountPasswordUI();
+      accountPasswordFeedback.textContent =
+        data.message || 'Contraseña guardada correctamente.';
+      accountPasswordFeedback.className = 'alert alert--success';
+      showToast('Contraseña guardada correctamente.', 'success');
+    } catch {
+      accountPasswordFeedback.textContent =
+        'Error de conexión al guardar la contraseña.';
+      accountPasswordFeedback.className = 'alert alert--error';
+    } finally {
+      btnSaveAccountPassword.disabled = false;
+      if (btnSaveAccountPassword.textContent === 'Guardando...') {
+        btnSaveAccountPassword.textContent = origLabel;
+      }
+    }
+  });
+}
+
 // Cerrar sesión
 btnLogout.addEventListener('click', async () => {
   btnLogout.disabled = true;
@@ -775,6 +880,8 @@ async function bootstrap() {
 
     const { user } = await meRes.json();
     userEmailBadge.textContent = user.email;
+    currentUserHasPassword = Boolean(user.has_password);
+    syncAccountPasswordUI();
     if (user.role === 'super_admin') {
       btnSuperadmin.classList.remove('hidden');
     }

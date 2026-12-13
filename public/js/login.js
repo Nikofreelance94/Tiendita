@@ -93,7 +93,7 @@ panelMagic.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearFeedback();
 
-  const email = magicEmailInput.value.trim();
+  const email = magicEmailInput.value.trim().toLowerCase();
   if (!email) {
     showFeedback('Ingresa tu correo electrónico.', 'error');
     magicEmailInput.focus();
@@ -134,7 +134,7 @@ panelPassword.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearFeedback();
 
-  const email = pwEmailInput.value.trim();
+  const email = pwEmailInput.value.trim().toLowerCase();
   const password = pwPasswordInput.value;
 
   if (!email || password.length < 8) {

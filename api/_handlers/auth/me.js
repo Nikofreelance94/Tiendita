@@ -15,20 +15,27 @@ export default async function handler(req, res) {
 
     const sql = getDb();
     const rows = await sql`
-      SELECT id, email, role, created_at
+      SELECT id, email, role, password_hash, created_at
       FROM users
       WHERE id = ${session.userId}
       LIMIT 1
     `;
 
     if (!rows.length) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       return sendJson(res, 401, { authenticated: false, user: null });
     }
 
+    const row = rows[0];
     return sendJson(res, 200, {
       authenticated: true,
-      user: rows[0],
+      user: {
+        id: row.id,
+        email: row.email,
+        role: row.role,
+        has_password: Boolean(String(row.password_hash || '').trim()),
+        created_at: row.created_at,
+      },
     });
   } catch (err) {
     console.error('[me] Error:', err);

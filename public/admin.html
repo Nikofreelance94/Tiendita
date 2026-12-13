@@ -730,6 +730,80 @@
                 </form>
               </div>
 
+              <!-- Seguridad de cuenta: Establecer o cambiar contraseña -->
+              <section
+                class="card"
+                style="max-width: 680px; margin-top: 20px;"
+                aria-labelledby="account-password-title"
+              >
+                <h2 id="account-password-title" class="section-title" style="font-size: 1.2rem;">
+                  🔐 Contraseña de tu cuenta
+                </h2>
+                <p id="account-password-desc" class="section-desc">
+                  Si entraste con Enlace Mágico, puedes establecer una contraseña para ingresar más
+                  rápido cuando quieras.
+                </p>
+
+                <div
+                  id="account-password-feedback"
+                  class="alert hidden"
+                  role="status"
+                  style="margin-bottom: 14px;"
+                ></div>
+
+                <form id="form-account-password" class="stack" style="gap: 12px;" novalidate>
+                  <div id="account-current-pw-wrap" class="field hidden">
+                    <label for="account-current-pw" class="field__label">Contraseña actual</label>
+                    <input
+                      id="account-current-pw"
+                      type="password"
+                      class="input"
+                      autocomplete="current-password"
+                      placeholder="Tu contraseña actual"
+                    />
+                  </div>
+
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="account-new-pw" class="field__label">Nueva contraseña</label>
+                      <input
+                        id="account-new-pw"
+                        type="password"
+                        class="input"
+                        autocomplete="new-password"
+                        placeholder="Mínimo 8 caracteres"
+                        minlength="8"
+                        maxlength="128"
+                        required
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label for="account-confirm-pw" class="field__label">Confirmar contraseña</label>
+                      <input
+                        id="account-confirm-pw"
+                        type="password"
+                        class="input"
+                        autocomplete="new-password"
+                        placeholder="Repite la contraseña"
+                        minlength="8"
+                        maxlength="128"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    id="btn-save-account-password"
+                    class="btn btn--secondary"
+                    style="width: fit-content;"
+                  >
+                    Establecer contraseña
+                  </button>
+                </form>
+              </section>
+
               <!-- Zona de peligro: Eliminar tienda permanentemente -->
               <section class="danger-zone" style="max-width: 680px;" aria-labelledby="danger-zone-title">
                 <h3 id="danger-zone-title" class="danger-zone__title">⚠️ Zona de peligro</h3>

@@ -48,24 +48,46 @@ export default async function handler(req, res) {
     }
 
     const email = normalizeEmail(consumed[0].email);
-    const role = resolveRoleForEmail(email);
+    const desiredRole = resolveRoleForEmail(email);
 
-    const users = await sql`
-      INSERT INTO users (email, role)
-      VALUES (${email}, ${role})
-      ON CONFLICT (email) DO UPDATE
-        SET role = CASE WHEN ${role} = 'super_admin' THEN 'super_admin' ELSE users.role END
-      RETURNING id, email, role
+    const existing = await sql`
+      SELECT id, email, role
+      FROM users
+      WHERE LOWER(email) = ${email}
+      LIMIT 1
     `;
 
-    const user = users[0];
+    let user;
+    if (existing.length > 0) {
+      const current = existing[0];
+      const nextRole = desiredRole === 'super_admin' ? 'super_admin' : current.role;
+      if (current.role !== nextRole || current.email !== email) {
+        const updated = await sql`
+          UPDATE users
+          SET role = ${nextRole}, email = ${email}
+          WHERE id = ${current.id}
+          RETURNING id, email, role
+        `;
+        user = updated[0];
+      } else {
+        user = current;
+      }
+    } else {
+      const inserted = await sql`
+        INSERT INTO users (email, role)
+        VALUES (${email}, ${desiredRole})
+        RETURNING id, email, role
+      `;
+      user = inserted[0];
+    }
+
     const sessionJwt = await signSessionToken({
       userId: user.id,
-      email: user.email,
+      email: normalizeEmail(user.email),
       role: user.role,
     });
 
-    setSessionCookie(res, sessionJwt);
+    setSessionCookie(res, sessionJwt, req);
     return redirect(res, '/admin');
   } catch (err) {
     console.error('[verify] Error:', err);

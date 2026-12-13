@@ -1,4 +1,4 @@
-import './env.js';
+import { loadLocalEnv } from './env.js';
 import crypto from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
@@ -6,25 +6,50 @@ export const SESSION_COOKIE_NAME = 'tiendita_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 días
 
 function getJwtSecretBytes() {
-  const secret = process.env.JWT_SECRET;
+  loadLocalEnv();
+  const secret = String(process.env.JWT_SECRET || '').trim();
   if (!secret || secret.length < 32) {
-    throw new Error(
-      'JWT_SECRET debe estar configurada con al menos 32 caracteres.'
+    const err = new Error(
+      '[auth] ERROR CRÍTICO: JWT_SECRET no está configurada o tiene menos de 32 caracteres. Configúrala en .env.local o en Vercel Environment Variables.'
     );
+    console.error(err.message);
+    throw err;
   }
   return new TextEncoder().encode(secret);
 }
 
-function isProduction() {
-  if ((process.env.APP_URL || '').startsWith('http://localhost')) {
+function isLocalhostHost(host) {
+  const clean = String(host || '')
+    .toLowerCase()
+    .split(':')[0]
+    .trim();
+  return clean === 'localhost' || clean === '127.0.0.1' || clean === '::1';
+}
+
+function shouldUseSecureCookie(req = null) {
+  loadLocalEnv();
+  if (req?.headers) {
+    const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+    if (host) {
+      if (isLocalhostHost(host)) return false;
+      const proto = String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      if (proto === 'https') return true;
+      if (proto === 'http') return false;
+      // Host no-localhost sin x-forwarded-proto (p.ej. producción detrás de proxy HTTPS)
+      return true;
+    }
+  }
+  if (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview') {
+    return true;
+  }
+  const appUrl = String(process.env.APP_URL || '').trim();
+  if (appUrl.startsWith('http://localhost') || appUrl.startsWith('http://127.0.0.1')) {
     return false;
   }
-  return (
-    process.env.VERCEL_ENV === 'production' ||
-    process.env.VERCEL_ENV === 'preview' ||
-    process.env.NODE_ENV === 'production' ||
-    (process.env.APP_URL || '').startsWith('https://')
-  );
+  return process.env.NODE_ENV === 'production' || appUrl.startsWith('https://');
 }
 
 /**
@@ -44,14 +69,21 @@ export async function signSessionToken({ userId, email, role }) {
  */
 export async function verifySessionToken(token) {
   if (!token) return null;
+  let secretBytes;
   try {
-    const { payload } = await jwtVerify(token, getJwtSecretBytes(), {
+    secretBytes = getJwtSecretBytes();
+  } catch {
+    // getJwtSecretBytes() ya imprimió el error descriptivo en consola del servidor
+    return null;
+  }
+  try {
+    const { payload } = await jwtVerify(token, secretBytes, {
       algorithms: ['HS256'],
     });
     if (!payload.sub || !payload.email) return null;
     return {
       userId: String(payload.sub),
-      email: String(payload.email),
+      email: normalizeEmail(payload.email),
       role: String(payload.role || 'owner'),
     };
   } catch {
@@ -91,9 +123,9 @@ export async function getSession(req) {
 }
 
 /**
- * Establece la cookie HttpOnly de sesión en la respuesta.
+ * Establece la cookie HttpOnly de sesión en la respuesta (sin Domain fijo para no bloquear subdominios).
  */
-export function setSessionCookie(res, token) {
+export function setSessionCookie(res, token, req = null) {
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -101,7 +133,7 @@ export function setSessionCookie(res, token) {
     'SameSite=Lax',
     `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
   ];
-  if (isProduction()) {
+  if (shouldUseSecureCookie(req)) {
     parts.push('Secure');
   }
   res.setHeader('Set-Cookie', parts.join('; '));
@@ -110,7 +142,7 @@ export function setSessionCookie(res, token) {
 /**
  * Borra la cookie de sesión.
  */
-export function clearSessionCookie(res) {
+export function clearSessionCookie(res, req = null) {
   const parts = [
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',
@@ -118,7 +150,7 @@ export function clearSessionCookie(res) {
     'SameSite=Lax',
     'Max-Age=0',
   ];
-  if (isProduction()) {
+  if (shouldUseSecureCookie(req)) {
     parts.push('Secure');
   }
   res.setHeader('Set-Cookie', parts.join('; '));
@@ -126,10 +158,11 @@ export function clearSessionCookie(res) {
 
 /**
  * Hash seguro de contraseña con crypto.scryptSync nativo de Node (sin dependencias externas).
+ * Formato guardado: "<32-char-hex-salt>:<128-char-hex-64byte-key>".
  */
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
   return `${salt}:${derived}`;
 }
 
@@ -137,13 +170,23 @@ export function hashPassword(password) {
  * Verifica una contraseña contra el hash almacenado usando comparación en tiempo constante.
  */
 export function verifyPassword(password, storedHash) {
-  if (!storedHash || !storedHash.includes(':')) return false;
-  const [salt, keyHex] = storedHash.split(':');
-  if (!salt || !keyHex) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const storedBuf = Buffer.from(keyHex, 'hex');
-  if (derived.length !== storedBuf.length) return false;
-  return crypto.timingSafeEqual(derived, storedBuf);
+  try {
+    const clean = String(storedHash || '').trim();
+    if (!clean || !clean.includes(':')) return false;
+    const parts = clean.split(':');
+    if (parts.length !== 2) return false;
+    const [salt, keyHex] = parts;
+    if (!salt || !keyHex || keyHex.length !== 128 || !/^[0-9a-f]+$/i.test(keyHex)) {
+      return false;
+    }
+    const derived = crypto.scryptSync(String(password), salt, 64);
+    const storedBuf = Buffer.from(keyHex, 'hex');
+    if (derived.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, storedBuf);
+  } catch (err) {
+    console.error('[auth] Error verificando password_hash:', err);
+    return false;
+  }
 }
 
 /**

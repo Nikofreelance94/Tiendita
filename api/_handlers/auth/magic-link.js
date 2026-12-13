@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { loadLocalEnv } from '../../_lib/env.js';
 import { getDb } from '../../_lib/db.js';
 import {
   generateMagicToken,
@@ -10,13 +11,15 @@ import {
   sendJson,
 } from '../../_lib/auth.js';
 
-function getAppUrl(req) {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.replace(/\/+$/, '');
+const DEFAULT_APP_URL = 'https://tiendita.nikofreelance.app';
+const DEFAULT_FROM_EMAIL = 'Tiendita <hola@nikofreelance.app>';
+
+function getAppUrl() {
+  const configured = String(process.env.APP_URL || '').trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, '');
   }
-  const proto = req.headers['x-forwarded-proto'] || 'http';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000';
-  return `${proto}://${host}`;
+  return DEFAULT_APP_URL;
 }
 
 export default async function handler(req, res) {
@@ -26,6 +29,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    loadLocalEnv();
     const body = await readJsonBody(req);
     const email = normalizeEmail(body.email);
 
@@ -35,24 +39,55 @@ export default async function handler(req, res) {
       });
     }
 
+    const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+    if (!apiKey || apiKey === 're_...') {
+      console.error('[magic-link] RESEND_API_KEY no está configurada.');
+      return sendJson(res, 500, {
+        error:
+          'RESEND_API_KEY no está configurada en el servidor. Usa correo y contraseña o configura tu clave de Resend.',
+      });
+    }
+
     const sql = getDb();
     const rawToken = generateMagicToken();
     const tokenHash = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
     const initialRole = resolveRoleForEmail(email);
 
-    // Pre-registra o actualiza rol super_admin si corresponde al correo maestro
-    await sql`
-      INSERT INTO users (email, role)
-      VALUES (${email}, ${initialRole})
-      ON CONFLICT (email) DO UPDATE
-        SET role = CASE WHEN ${initialRole} = 'super_admin' THEN 'super_admin' ELSE users.role END
+    // Pre-registra o actualiza rol super_admin buscando siempre por LOWER(email)
+    const existingUsers = await sql`
+      SELECT id, email, role
+      FROM users
+      WHERE LOWER(email) = ${email}
+      LIMIT 1
     `;
+
+    if (existingUsers.length > 0) {
+      const existing = existingUsers[0];
+      if (initialRole === 'super_admin' && existing.role !== 'super_admin') {
+        await sql`
+          UPDATE users
+          SET role = 'super_admin', email = ${email}
+          WHERE id = ${existing.id}
+        `;
+      } else if (existing.email !== email) {
+        await sql`
+          UPDATE users
+          SET email = ${email}
+          WHERE id = ${existing.id}
+        `;
+      }
+    } else {
+      await sql`
+        INSERT INTO users (email, role)
+        VALUES (${email}, ${initialRole})
+      `;
+    }
 
     // Limpia tokens previos vencidos o ya usados y guarda el nuevo token hasheado
     await sql`
       DELETE FROM magic_tokens
-      WHERE email = ${email} AND (expires_at < NOW() OR used = TRUE)
+      WHERE LOWER(email) = ${email} AND (expires_at < NOW() OR used = TRUE)
     `;
 
     await sql`
@@ -60,19 +95,11 @@ export default async function handler(req, res) {
       VALUES (${email}, ${tokenHash}, ${expiresAt.toISOString()})
     `;
 
-    const verifyUrl = `${getAppUrl(req)}/api/auth/verify?token=${encodeURIComponent(rawToken)}`;
-
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey || apiKey === 're_...') {
-      return sendJson(res, 500, {
-        error:
-          'RESEND_API_KEY no está configurada. Usa el acceso con correo y contraseña o configura tu clave de Resend.',
-      });
-    }
+    const verifyUrl = `${getAppUrl()}/api/auth/verify?token=${encodeURIComponent(rawToken)}`;
+    const fromAddress =
+      String(process.env.RESEND_FROM_EMAIL || '').trim() || DEFAULT_FROM_EMAIL;
 
     const resend = new Resend(apiKey);
-    const fromAddress = process.env.RESEND_FROM || 'Tiendita <onboarding@resend.dev>';
-
     const { error: resendError } = await resend.emails.send({
       from: fromAddress,
       to: email,
@@ -92,7 +119,7 @@ export default async function handler(req, res) {
           </p>
           <hr style="border: none; border-top: 1px solid #e7e5e4; margin: 24px 0 16px;" />
           <p style="font-size: 12px; color: #a8a29e; margin: 0;">
-            Creado con Tiendita · Desarrollado por Nikofreelance
+            Creado con <a href="https://tiendita.nikofreelance.app/" style="color: #78716c;">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" style="color: #78716c;">Nikofreelance</a>
           </p>
         </div>
       `,
@@ -100,14 +127,18 @@ export default async function handler(req, res) {
 
     if (resendError) {
       console.error('[magic-link] Resend error:', resendError);
-      return sendJson(res, 502, {
-        error: 'No pudimos enviar el correo en este momento. Intenta de nuevo o usa correo y contraseña.',
-      });
+      const detail = String(resendError.message || '').trim();
+      const friendly =
+        detail && /domain|verify|from|api key/i.test(detail)
+          ? `No se pudo enviar el correo (verifica el remitente o clave de Resend): ${detail}`
+          : 'No pudimos enviar el correo con el enlace mágico en este momento. Intenta de nuevo en unos segundos o usa correo y contraseña.';
+      return sendJson(res, 502, { error: friendly });
     }
 
     return sendJson(res, 200, {
       ok: true,
-      message: 'Te enviamos un enlace mágico a tu correo. Revisa tu bandeja de entrada o spam.',
+      message:
+        'Te enviamos un enlace mágico a tu correo. Revisa tu bandeja de entrada o carpeta de spam.',
     });
   } catch (err) {
     console.error('[magic-link] Error:', err);

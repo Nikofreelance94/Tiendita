@@ -2,6 +2,7 @@ import { sendJson } from '../_lib/auth.js';
 import magicLinkHandler from '../_handlers/auth/magic-link.js';
 import verifyHandler from '../_handlers/auth/verify.js';
 import passwordHandler from '../_handlers/auth/password.js';
+import setPasswordHandler from '../_handlers/auth/set-password.js';
 import meHandler from '../_handlers/auth/me.js';
 import logoutHandler from '../_handlers/auth/logout.js';
 
@@ -9,6 +10,7 @@ const ROUTES = {
   'magic-link': magicLinkHandler,
   verify: verifyHandler,
   password: passwordHandler,
+  'set-password': setPasswordHandler,
   me: meHandler,
   logout: logoutHandler,
 };

@@ -42,11 +42,18 @@ export default async function handler(req, res) {
 
     if (mode === 'register') {
       const existing = await sql`
-        SELECT id FROM users WHERE email = ${email} LIMIT 1
+        SELECT id, password_hash
+        FROM users
+        WHERE LOWER(email) = ${email}
+        LIMIT 1
       `;
+
       if (existing.length > 0) {
+        const hasPassword = Boolean(String(existing[0].password_hash || '').trim());
         return sendJson(res, 409, {
-          error: 'Ya existe una cuenta con este correo. Inicia sesión o usa el Enlace Mágico.',
+          error: hasPassword
+            ? 'Ya existe una cuenta con este correo. Inicia sesión o usa el Enlace Mágico.'
+            : 'Esta cuenta no tiene contraseña configurada todavía. Ingresa con Enlace Mágico para establecer una.',
         });
       }
 
@@ -60,22 +67,27 @@ export default async function handler(req, res) {
       const user = inserted[0];
       const token = await signSessionToken({
         userId: user.id,
-        email: user.email,
+        email: normalizeEmail(user.email),
         role: user.role,
       });
-      setSessionCookie(res, token);
+      setSessionCookie(res, token, req);
 
       return sendJson(res, 201, {
         ok: true,
-        user: { id: user.id, email: user.email, role: user.role },
+        user: {
+          id: user.id,
+          email: normalizeEmail(user.email),
+          role: user.role,
+          has_password: true,
+        },
       });
     }
 
-    // Modo login
+    // Modo login (siempre case-insensitive por LOWER(email))
     const rows = await sql`
       SELECT id, email, password_hash, role
       FROM users
-      WHERE email = ${email}
+      WHERE LOWER(email) = ${email}
       LIMIT 1
     `;
 
@@ -86,13 +98,15 @@ export default async function handler(req, res) {
     }
 
     const user = rows[0];
-    if (!user.password_hash) {
+    const storedHash = String(user.password_hash || '').trim();
+    if (!storedHash) {
       return sendJson(res, 401, {
-        error: 'Esta cuenta fue creada con Enlace Mágico. Ingresa usando la pestaña "Enlace Mágico".',
+        error:
+          'Esta cuenta no tiene contraseña configurada todavía. Ingresa con Enlace Mágico para establecer una.',
       });
     }
 
-    const valid = verifyPassword(password, user.password_hash);
+    const valid = verifyPassword(password, storedHash);
     if (!valid) {
       return sendJson(res, 401, {
         error: 'Correo o contraseña incorrectos.',
@@ -100,24 +114,34 @@ export default async function handler(req, res) {
     }
 
     let finalRole = user.role;
-    if (desiredRole === 'super_admin' && user.role !== 'super_admin') {
+    const normalizedStoredEmail = normalizeEmail(user.email);
+    if (
+      (desiredRole === 'super_admin' && user.role !== 'super_admin') ||
+      user.email !== normalizedStoredEmail
+    ) {
+      finalRole = desiredRole === 'super_admin' ? 'super_admin' : user.role;
       await sql`
-        UPDATE users SET role = 'super_admin'
+        UPDATE users
+        SET role = ${finalRole}, email = ${normalizedStoredEmail}
         WHERE id = ${user.id}
       `;
-      finalRole = 'super_admin';
     }
 
     const token = await signSessionToken({
       userId: user.id,
-      email: user.email,
+      email: normalizedStoredEmail,
       role: finalRole,
     });
-    setSessionCookie(res, token);
+    setSessionCookie(res, token, req);
 
     return sendJson(res, 200, {
       ok: true,
-      user: { id: user.id, email: user.email, role: finalRole },
+      user: {
+        id: user.id,
+        email: normalizedStoredEmail,
+        role: finalRole,
+        has_password: true,
+      },
     });
   } catch (err) {
     console.error('[password] Error:', err);

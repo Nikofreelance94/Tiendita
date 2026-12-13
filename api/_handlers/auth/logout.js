@@ -6,6 +6,6 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Método no permitido.' });
   }
 
-  clearSessionCookie(res);
+  clearSessionCookie(res, req);
   return sendJson(res, 200, { ok: true });
 }
