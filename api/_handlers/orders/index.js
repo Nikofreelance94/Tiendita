@@ -29,7 +29,7 @@ function getDefaultDateRange() {
 
 /**
  * Calcula si un pedido pendiente tiene conflicto de stock contra el inventario actual
- * consolidando productos sueltos + sabores elegidos en combos + tope de empaque.
+ * consolidando productos sueltos + productos elegidos en combos + tope de empaque.
  */
 function evaluatePendingStockConflict(items, productsById, combosById) {
   const productDemand = new Map();
@@ -228,9 +228,10 @@ export default async function handler(req, res) {
       const orderItems = itemsByOrder.get(order.id) || [];
       const skuRows = buildSkuBreakdownRows({ order, items: orderItems });
       for (const skuRow of skuRows) {
-        const key = skuRow.Sabor_Producto.toLowerCase();
+        const productName = skuRow.Producto || skuRow.producto || 'Producto';
+        const key = productName.toLowerCase();
         const entry = packingMap.get(key) || {
-          name: skuRow.Sabor_Producto,
+          name: productName,
           loose_qty: 0,
           combo_qty: 0,
           total_qty: 0,

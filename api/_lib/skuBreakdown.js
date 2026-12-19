@@ -1,6 +1,11 @@
 /**
- * Utilidad compartida en backend para desglosar los ítems de un pedido en filas por SKU
- * atribuyendo proporcionalmente el ingreso de cada combo + el recargo exacto al sabor correspondiente.
+ * Utilidad compartida en backend para desglosar los ítems de un pedido en filas por SKU,
+ * atribuyendo proporcionalmente el ingreso real cobrado (ya descontado el porcentaje en
+ * combos dinámicos) a cada producto correspondiente sin pérdida por redondeo.
+ *
+ * Compatibilidad Webhook Google Sheets: incluye `Producto` y `producto` junto con las
+ * claves espejo `Sabor_Producto` y `sabor_producto` con el mismo valor para no romper
+ * scripts de Google Apps Script ya conectados.
  */
 
 function formatBogotaDate(isoOrDate) {
@@ -15,6 +20,23 @@ function formatBogotaDate(isoOrDate) {
   const m = parts.find((p) => p.type === 'month')?.value;
   const d = parts.find((p) => p.type === 'day')?.value;
   return `${y}-${m}-${d}`;
+}
+
+function makeSkuRow({ fecha, order, productName, origen, unidades, ingresoCop }) {
+  const cleanName = productName || 'Producto';
+  return {
+    Fecha: fecha,
+    Codigo_Pedido: order.order_code,
+    Cliente: order.customer_name,
+    Producto: cleanName,
+    producto: cleanName,
+    Sabor_Producto: cleanName,
+    sabor_producto: cleanName,
+    Origen: origen,
+    Unidades: unidades,
+    Ingreso_Atribuido_COP: ingresoCop,
+    Medio_Pago: order.payment_method,
+  };
 }
 
 export function buildSkuBreakdownRows({ order, items }) {
@@ -47,16 +69,16 @@ export function buildSkuBreakdownRows({ order, items }) {
         }
 
         comps.forEach((comp, idx) => {
-          rows.push({
-            Fecha: fecha,
-            Codigo_Pedido: order.order_code,
-            Cliente: order.customer_name,
-            Sabor_Producto: comp.name || 'Sabor',
-            Origen: `Combo: ${item.item_name_snapshot}`,
-            Unidades: Number(comp.quantity) * qty,
-            Ingreso_Atribuido_COP: shares[idx],
-            Medio_Pago: order.payment_method,
-          });
+          rows.push(
+            makeSkuRow({
+              fecha,
+              order,
+              productName: comp.name || 'Producto',
+              origen: `Combo: ${item.item_name_snapshot}`,
+              unidades: Number(comp.quantity) * qty,
+              ingresoCop: shares[idx],
+            })
+          );
         });
       } else {
         const pickTotal = comps.reduce((acc, c) => acc + Number(c.quantity), 0);
@@ -81,29 +103,29 @@ export function buildSkuBreakdownRows({ order, items }) {
           const exactSurcharge = Math.max(0, Number(comp.surcharge_cop) || 0) * compUnits;
           const attributedCop = shares[idx] + exactSurcharge;
 
-          rows.push({
-            Fecha: fecha,
-            Codigo_Pedido: order.order_code,
-            Cliente: order.customer_name,
-            Sabor_Producto: comp.name || 'Sabor',
-            Origen: `Combo: ${item.item_name_snapshot}`,
-            Unidades: compUnits,
-            Ingreso_Atribuido_COP: attributedCop,
-            Medio_Pago: order.payment_method,
-          });
+          rows.push(
+            makeSkuRow({
+              fecha,
+              order,
+              productName: comp.name || 'Producto',
+              origen: `Combo: ${item.item_name_snapshot}`,
+              unidades: compUnits,
+              ingresoCop: attributedCop,
+            })
+          );
         });
       }
     } else {
-      rows.push({
-        Fecha: fecha,
-        Codigo_Pedido: order.order_code,
-        Cliente: order.customer_name,
-        Sabor_Producto: item.item_name_snapshot,
-        Origen: 'Suelto',
-        Unidades: qty,
-        Ingreso_Atribuido_COP: unitPrice * qty,
-        Medio_Pago: order.payment_method,
-      });
+      rows.push(
+        makeSkuRow({
+          fecha,
+          order,
+          productName: item.item_name_snapshot,
+          origen: 'Suelto',
+          unidades: qty,
+          ingresoCop: unitPrice * qty,
+        })
+      );
     }
   }
 

@@ -12,31 +12,31 @@ export function formatCOP(amount) {
 
 /**
  * Calcula el stock máximo real de un combo:
- * mínimo entre `package_stock_limit` (si existe) y `Math.floor(sumaStockSaboresActivos / pick_count)`.
+ * mínimo entre `package_stock_limit` (si existe) y `Math.floor(sumaStockProductosActivos / pick_count)`.
  */
 export function calculateComboRealStock(combo, productsById) {
   const pickCount = Math.max(1, Number(combo.pick_count) || 1);
   const eligible = Array.isArray(combo.eligible_products) ? combo.eligible_products : [];
 
-  let totalFlavorUnits = 0;
+  let totalProductUnits = 0;
   for (const item of eligible) {
     const liveProd = productsById.get(item.product_id);
     const active = liveProd ? liveProd.is_active : item.is_active !== false;
     const stock = liveProd ? Number(liveProd.stock_qty) || 0 : Number(item.stock_qty) || 0;
     if (active) {
-      totalFlavorUnits += Math.max(0, stock);
+      totalProductUnits += Math.max(0, stock);
     }
   }
 
-  const byFlavors = Math.floor(totalFlavorUnits / pickCount);
+  const byProducts = Math.floor(totalProductUnits / pickCount);
   const hasLimit =
     combo.package_stock_limit !== null &&
     combo.package_stock_limit !== undefined &&
     combo.package_stock_limit !== '';
   const packageLimit = hasLimit ? Math.max(0, Number(combo.package_stock_limit) || 0) : null;
-  const realStock = packageLimit !== null ? Math.min(packageLimit, byFlavors) : byFlavors;
+  const realStock = packageLimit !== null ? Math.min(packageLimit, byProducts) : byProducts;
 
-  return { realStock, byFlavors, packageLimit, totalFlavorUnits };
+  return { realStock, byProducts, packageLimit, totalProductUnits };
 }
 
 async function uploadWebpToBlob({ dataUrl, folder, filename, oldUrl }) {
@@ -113,8 +113,7 @@ export function createCatalogManager({ showToast }) {
   const comboBasePriceInput = document.getElementById('combo-base-price');
   const comboPricePreview = document.getElementById('combo-price-preview');
   const comboDiscountWrap = document.getElementById('combo-discount-wrap');
-  const comboDiscountInput = document.getElementById('combo-discount-cop');
-  const comboDiscountPreview = document.getElementById('combo-discount-preview');
+  const comboDiscountPctInput = document.getElementById('combo-discount-pct');
   const comboPickCountInput = document.getElementById('combo-pick-count');
   const comboFixedItemsInput = document.getElementById('combo-fixed-items');
   const comboPackageLimitInput = document.getElementById('combo-package-limit');
@@ -776,7 +775,7 @@ export function createCatalogManager({ showToast }) {
 
     if (combos.length === 0) {
       combosListEl.innerHTML =
-        '<div class="empty-state" style="grid-column: 1 / -1;">Aún no tienes combos armables. Crea cajas o paquetes donde tus clientes elijan sabores con recargo opcional.</div>';
+        '<div class="empty-state" style="grid-column: 1 / -1;">Aún no tienes combos armables. Crea kits o paquetes donde tus clientes elijan sus productos favoritos.</div>';
       return;
     }
 
@@ -832,10 +831,9 @@ export function createCatalogManager({ showToast }) {
                 .sort((a, b) => a - b)
                 .slice(0, 1)
                 .reduce((a, b) => a + b * pickCount, 0);
-        const minDynamic = Math.max(
-          0,
-          (Number(combo.base_price_cop) || 0) + cheapestSum - (Number(combo.discount_cop) || 0)
-        );
+        const grossMin = (Number(combo.base_price_cop) || 0) + cheapestSum;
+        const pct = Math.min(100, Math.max(0, Math.round(Number(combo.discount_pct) || 0)));
+        const minDynamic = Math.max(0, grossMin - Math.round(grossMin * (pct / 100)));
         displayPriceLabel = `Desde ${formatCOP(minDynamic)}`;
       }
 
@@ -851,10 +849,11 @@ export function createCatalogManager({ showToast }) {
       modeTag.textContent = isDynamic ? 'Suma dinámica' : 'Precio fijo';
       tags.appendChild(modeTag);
 
-      if (isDynamic && Number(combo.discount_cop) > 0) {
+      const discountPct = Math.min(100, Math.max(0, Math.round(Number(combo.discount_pct) || 0)));
+      if (isDynamic && discountPct > 0) {
         const discTag = document.createElement('span');
         discTag.className = 'mini-tag mini-tag--ok';
-        discTag.textContent = `−${formatCOP(combo.discount_cop)} desc.`;
+        discTag.textContent = `-${discountPct}%`;
         tags.appendChild(discTag);
       }
 
@@ -880,7 +879,7 @@ export function createCatalogManager({ showToast }) {
       body.append(title, price, tags);
       top.append(thumb, body);
 
-      // Caja de detalle de ítems fijos, desglose de stock y sabores elegibles
+      // Caja de detalle de ítems fijos, desglose de stock y productos elegibles
       const metaBox = document.createElement('div');
       metaBox.className = 'combo-meta-box';
 
@@ -895,27 +894,22 @@ export function createCatalogManager({ showToast }) {
       stockExplain.style.color = 'var(--ink-muted)';
       stockExplain.textContent =
         stockInfo.packageLimit !== null
-          ? `Capacidad: mín(${stockInfo.packageLimit} empaques, ${stockInfo.byFlavors} por ${stockInfo.totalFlavorUnits} uds en sabores)`
-          : `Capacidad: ${stockInfo.byFlavors} combos (${stockInfo.totalFlavorUnits} uds totales en sabores elegibles)`;
+          ? `Capacidad: mín(${stockInfo.packageLimit} empaques, ${stockInfo.byProducts} por ${stockInfo.totalProductUnits} uds en productos)`
+          : `Capacidad: ${stockInfo.byProducts} combos (${stockInfo.totalProductUnits} uds totales en productos elegibles)`;
       metaBox.appendChild(stockExplain);
 
-      const flavorsWrap = document.createElement('div');
-      flavorsWrap.className = 'combo-flavors-list';
+      const eligibleWrap = document.createElement('div');
+      eligibleWrap.className = 'combo-flavors-list';
       for (const item of combo.eligible_products || []) {
         const liveProd = prodMap.get(item.product_id);
         const label = liveProd?.name || item.product_name || 'Producto';
+        const refPrice = Number(liveProd?.price_cop ?? item.price_cop) || 0;
         const pill = document.createElement('span');
         pill.className = 'mini-tag';
-        if (isDynamic) {
-          const refPrice = Number(liveProd?.price_cop ?? item.price_cop) || 0;
-          pill.textContent = `${label} (${formatCOP(refPrice)})`;
-        } else {
-          pill.textContent =
-            item.surcharge_cop > 0 ? `${label} +${formatCOP(item.surcharge_cop)}` : label;
-        }
-        flavorsWrap.appendChild(pill);
+        pill.textContent = `${label} (${formatCOP(refPrice)})`;
+        eligibleWrap.appendChild(pill);
       }
-      metaBox.appendChild(flavorsWrap);
+      metaBox.appendChild(eligibleWrap);
 
       const footer = document.createElement('div');
       footer.className = 'item-card__footer';
@@ -971,7 +965,7 @@ export function createCatalogManager({ showToast }) {
   }
 
   // ========================================================
-  // MODAL COMBO ARMABLE (CHECKBOXES + RECARGO COP + STOCK EN VIVO)
+  // MODAL COMBO ARMABLE (PRODUCTOS ELEGIBLES + STOCK EN VIVO)
   // ========================================================
   function isDynamicModeSelected() {
     return comboPricingModeSelect?.value === 'dynamic';
@@ -985,41 +979,27 @@ export function createCatalogManager({ showToast }) {
     comboBasePriceInput.placeholder = isDynamic ? '0' : '45000';
     comboDiscountWrap.classList.toggle('hidden', !isDynamic);
 
-    if (isDynamic) {
-      comboEligibleLabel.textContent = 'Productos elegibles para este kit';
-      comboEligibleHint.textContent =
-        'En modo suma dinámica se suma el empaque + el precio real de cada producto elegido (menos el descuento).';
-    } else {
-      comboEligibleLabel.textContent = 'Productos elegibles y recargo por sabor especial (COP)';
-      comboEligibleHint.textContent =
-        'Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).';
+    if (comboEligibleLabel) {
+      comboEligibleLabel.textContent = 'Productos elegibles';
     }
-
-    // Mostrar u ocultar recargos manuales vs precio real de referencia en cada fila
-    for (const row of comboEligibleListEl.querySelectorAll('.eligible-row')) {
-      const surchargeWrap = row.querySelector('.surcharge-wrap');
-      const refPriceBadge = row.querySelector('.eligible-ref-price');
-      if (surchargeWrap) surchargeWrap.classList.toggle('hidden', isDynamic);
-      if (refPriceBadge) refPriceBadge.classList.toggle('hidden', !isDynamic);
+    if (comboEligibleHint) {
+      comboEligibleHint.textContent = isDynamic
+        ? 'Marca los productos que tus clientes pueden incluir (se usa su precio configurado en Catálogo).'
+        : 'Marca los productos que tus clientes pueden elegir al armar este combo.';
     }
 
     updateComboPricePreview();
-    updateComboDiscountPreview();
   }
 
   function readEligibleSelectionFromModal() {
-    const isDynamic = isDynamicModeSelected();
     const selected = [];
     const rows = comboEligibleListEl.querySelectorAll('.eligible-row');
     for (const row of rows) {
       const checkbox = row.querySelector('input[type="checkbox"]');
-      const surchargeInput = row.querySelector('input[type="number"]');
       if (checkbox?.checked) {
         selected.push({
           product_id: checkbox.value,
-          surcharge_cop: isDynamic
-            ? 0
-            : Math.max(0, Math.round(Number(surchargeInput?.value) || 0)),
+          surcharge_cop: 0,
         });
       }
     }
@@ -1042,20 +1022,20 @@ export function createCatalogManager({ showToast }) {
     );
 
     if (eligible.length === 0) {
-      comboLiveStockEl.textContent = 'Marca al menos un sabor elegible para calcular el stock real.';
+      comboLiveStockEl.textContent = 'Marca al menos un producto elegible para calcular el stock real.';
       return;
     }
 
     const detail =
       info.packageLimit !== null
-        ? `mínimo entre ${info.packageLimit} empaques y ${info.byFlavors} por inventario de sabores (${info.totalFlavorUnits} uds ÷ ${pickCount})`
-        : `${info.totalFlavorUnits} uds en sabores seleccionados ÷ ${pickCount}`;
+        ? `mínimo entre ${info.packageLimit} empaques y ${info.byProducts} por inventario de productos (${info.totalProductUnits} uds ÷ ${pickCount})`
+        : `${info.totalProductUnits} uds en productos seleccionados ÷ ${pickCount}`;
     comboLiveStockEl.textContent = `Stock máximo real calculado: ${info.realStock} combos (${detail}).`;
   }
 
   function renderEligibleProductsChecklist(preselected = []) {
     comboEligibleListEl.innerHTML = '';
-    const preMap = new Map(preselected.map((e) => [e.product_id, e.surcharge_cop || 0]));
+    const preSet = new Set(preselected.map((e) => e.product_id));
 
     if (products.length === 0) {
       comboEligibleListEl.innerHTML =
@@ -1064,8 +1044,7 @@ export function createCatalogManager({ showToast }) {
     }
 
     for (const prod of products) {
-      const checked = preMap.has(prod.id);
-      const surcharge = checked ? preMap.get(prod.id) : 0;
+      const checked = preSet.has(prod.id);
 
       const row = document.createElement('label');
       row.className = `eligible-row${checked ? ' is-checked' : ''}`;
@@ -1079,54 +1058,24 @@ export function createCatalogManager({ showToast }) {
       meta.className = 'eligible-row__meta';
       const nameSpan = document.createElement('span');
       nameSpan.className = 'eligible-row__name';
-      nameSpan.textContent = prod.name;
+      nameSpan.textContent = `${prod.name} (${formatCOP(prod.price_cop)})`;
       const stockSpan = document.createElement('span');
       stockSpan.className = 'eligible-row__stock';
-      stockSpan.textContent = `${prod.stock_qty} uds · ${formatCOP(prod.price_cop)}${prod.is_active ? '' : ' (Pausado)'}`;
+      stockSpan.textContent = `${prod.stock_qty} ${prod.stock_qty === 1 ? 'unidad' : 'unidades'}${prod.is_active ? '' : ' · Pausado'}`;
       meta.append(nameSpan, stockSpan);
-
-      const isDynamic = isDynamicModeSelected();
-      const surchargeWrap = document.createElement('span');
-      surchargeWrap.className = `surcharge-wrap${isDynamic ? ' hidden' : ''}`;
-      surchargeWrap.title = 'Recargo adicional en pesos colombianos';
-      const plusLabel = document.createElement('span');
-      plusLabel.textContent = '+$';
-      const surchargeInput = document.createElement('input');
-      surchargeInput.type = 'number';
-      surchargeInput.inputMode = 'numeric';
-      surchargeInput.min = '0';
-      surchargeInput.step = '500';
-      surchargeInput.value = String(surcharge);
-      surchargeInput.disabled = !checked;
-      surchargeInput.setAttribute('aria-label', `Recargo COP para ${prod.name}`);
-
-      // Evita que tocar el input de recargo desmarque el checkbox del <label>
-      surchargeInput.addEventListener('click', (ev) => ev.stopPropagation());
-
-      const refPriceBadge = document.createElement('span');
-      refPriceBadge.className = `mini-tag eligible-ref-price${isDynamic ? '' : ' hidden'}`;
-      refPriceBadge.textContent = formatCOP(prod.price_cop);
 
       cb.addEventListener('change', () => {
         row.classList.toggle('is-checked', cb.checked);
-        surchargeInput.disabled = !cb.checked;
         updateComboLiveStockBanner();
       });
 
-      surchargeWrap.append(plusLabel, surchargeInput);
-      row.append(cb, meta, surchargeWrap, refPriceBadge);
+      row.append(cb, meta);
       comboEligibleListEl.appendChild(row);
     }
   }
 
   function updateComboPricePreview() {
     comboPricePreview.textContent = `${formatCOP(comboBasePriceInput.value)} COP`;
-  }
-
-  function updateComboDiscountPreview() {
-    if (comboDiscountPreview) {
-      comboDiscountPreview.textContent = `${formatCOP(comboDiscountInput.value)} COP de descuento`;
-    }
   }
 
   function openComboModal(combo = null) {
@@ -1151,7 +1100,7 @@ export function createCatalogManager({ showToast }) {
       comboNameInput.value = combo.name;
       comboPricingModeSelect.value = combo.pricing_mode === 'dynamic' ? 'dynamic' : 'fixed';
       comboBasePriceInput.value = String(combo.base_price_cop ?? 0);
-      comboDiscountInput.value = String(combo.discount_cop ?? 0);
+      comboDiscountPctInput.value = String(combo.discount_pct ?? 0);
       comboPickCountInput.value = String(combo.pick_count);
       comboFixedItemsInput.value = combo.fixed_items_text || '';
       comboPackageLimitInput.value =
@@ -1173,7 +1122,7 @@ export function createCatalogManager({ showToast }) {
       modalComboTitle.textContent = 'Nuevo combo armable';
       comboPricingModeSelect.value = 'fixed';
       comboBasePriceInput.value = '';
-      comboDiscountInput.value = '0';
+      comboDiscountPctInput.value = '0';
       comboPickCountInput.value = '3';
       comboActiveCheckbox.checked = true;
       renderEligibleProductsChecklist([]);
@@ -1229,7 +1178,6 @@ export function createCatalogManager({ showToast }) {
 
   comboPricingModeSelect.addEventListener('change', updateComboPricingModeUI);
   comboBasePriceInput.addEventListener('input', updateComboPricePreview);
-  comboDiscountInput.addEventListener('input', updateComboDiscountPreview);
   comboPickCountInput.addEventListener('input', updateComboLiveStockBanner);
   comboPackageLimitInput.addEventListener('input', updateComboLiveStockBanner);
   btnOpenComboModal.addEventListener('click', () => openComboModal(null));
@@ -1247,9 +1195,9 @@ export function createCatalogManager({ showToast }) {
     const pricingMode = isDynamicModeSelected() ? 'dynamic' : 'fixed';
     const rawBase = comboBasePriceInput.value.trim();
     const basePrice = rawBase === '' && pricingMode === 'dynamic' ? 0 : Math.round(Number(rawBase));
-    const discountCop =
+    const discountPct =
       pricingMode === 'dynamic'
-        ? Math.max(0, Math.round(Number(comboDiscountInput.value) || 0))
+        ? Math.round(Number(comboDiscountPctInput.value || 0))
         : 0;
     const pickCount = Math.round(Number(comboPickCountInput.value));
     const rawLimit = comboPackageLimitInput.value.trim();
@@ -1263,6 +1211,11 @@ export function createCatalogManager({ showToast }) {
     }
     if (!Number.isFinite(basePrice) || basePrice < 0) {
       comboFormError.textContent = 'Ingresa un precio base / costo de empaque válido en COP.';
+      comboFormError.classList.remove('hidden');
+      return;
+    }
+    if (pricingMode === 'dynamic' && (!Number.isInteger(discountPct) || discountPct < 0 || discountPct > 100)) {
+      comboFormError.textContent = 'El descuento del kit (%) debe ser un número entero entre 0 y 100.';
       comboFormError.classList.remove('hidden');
       return;
     }
@@ -1300,7 +1253,7 @@ export function createCatalogManager({ showToast }) {
         section_id: comboSectionSelect.value || null,
         pricing_mode: pricingMode,
         base_price_cop: basePrice,
-        discount_cop: discountCop,
+        discount_pct: discountPct,
         pick_count: pickCount,
         fixed_items_text: comboFixedItemsInput.value.trim(),
         package_stock_limit: packageLimit,

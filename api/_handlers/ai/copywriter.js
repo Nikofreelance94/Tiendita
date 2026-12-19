@@ -6,7 +6,7 @@ import { callGeminiJson, getGeminiConfig } from '../../_lib/gemini.js';
 const GOALS = {
   lanzamiento: 'Lanzamiento / apertura de tanda disponible',
   urgencia: 'Urgencia por últimas unidades disponibles en inventario',
-  promo_combo: 'Promoción de combos armables o anchetas de regalo',
+  promo_combo: 'Promoción de combos armables o kits de regalo',
 };
 
 const PUBLIC_ORIGIN = 'https://tiendita.nikofreelance.app';
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
         ORDER BY stock_qty ASC, sort_order ASC
       `,
       ctx.sql`
-        SELECT name, pricing_mode, base_price_cop, discount_cop, pick_count, fixed_items_text, package_stock_limit
+        SELECT name, pricing_mode, base_price_cop, discount_pct, pick_count, fixed_items_text, package_stock_limit
         FROM combos
         WHERE store_id = ${ctx.store.id} AND is_active = TRUE
         ORDER BY sort_order ASC
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
             .map((c) => {
               const priceDesc =
                 c.pricing_mode === 'dynamic'
-                  ? `suma dinámica${c.discount_cop > 0 ? ` con ${formatCOP(c.discount_cop)} de descuento` : ''}`
+                  ? `suma dinámica${c.discount_pct > 0 ? ` con ${c.discount_pct}% de descuento` : ''}`
                   : `desde ${formatCOP(c.base_price_cop)}`;
               return `${c.name} (${priceDesc}, elige ${c.pick_count}${c.fixed_items_text ? `, ${c.fixed_items_text}` : ''}${c.package_stock_limit !== null ? `, tope ${c.package_stock_limit} empaques` : ''})`;
             })

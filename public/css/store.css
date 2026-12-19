@@ -619,7 +619,7 @@ input {
   gap: 8px;
 }
 
-/* Progreso y sabores del combo */
+/* Progreso y productos del combo */
 .combo-progress {
   background: var(--brand-secondary);
   color: var(--brand-on-secondary);
@@ -632,8 +632,46 @@ input {
 .combo-progress__top {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.84rem;
   font-weight: 800;
+}
+
+.combo-discount-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.price-strike {
+  color: var(--ink-subtle);
+  text-decoration: line-through;
+  font-weight: 600;
+}
+
+.product-card__price-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.discount-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--ok-soft);
+  color: var(--ok);
+  border: 1px solid #bbf7d0;
+  line-height: 1.3;
 }
 
 .progress-track {

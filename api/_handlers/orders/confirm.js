@@ -90,7 +90,7 @@ export default async function handler(req, res) {
       );
       const items = itemsRes.rows;
 
-      // 3. Consolidar demanda exacta de productos sueltos + sabores en combos + empaques de combos
+      // 3. Consolidar demanda exacta de productos sueltos + productos en combos + empaques de combos
       const productDemand = new Map();
       const productFallbackNames = new Map();
       const comboDemand = new Map();

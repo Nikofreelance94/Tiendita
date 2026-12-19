@@ -95,6 +95,7 @@ export default async function handler(req, res) {
           pricing_mode,
           base_price_cop,
           discount_cop,
+          discount_pct,
           pick_count,
           fixed_items_text,
           package_stock_limit,

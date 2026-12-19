@@ -133,7 +133,7 @@ function buildWhatsAppMessage({ storeName, orderCode, customerName, paymentMetho
       Array.isArray(line.selected_components) &&
       line.selected_components.length > 0
     ) {
-      const flavorsSummary = line.selected_components
+      const itemsSummary = line.selected_components
         .map((comp) => {
           let priceNote = '';
           if (comp.pricing_mode === 'dynamic') {
@@ -144,7 +144,7 @@ function buildWhatsAppMessage({ storeName, orderCode, customerName, paymentMetho
           return `${comp.quantity}x ${comp.name}${priceNote}`;
         })
         .join(', ');
-      out.push(`  (Sabores: ${flavorsSummary})`);
+      out.push(`  (Incluye: ${itemsSummary})`);
     }
   }
 
@@ -247,7 +247,7 @@ export default async function handler(req, res) {
         WHERE store_id = ${store.id} AND is_active = TRUE
       `,
       sql`
-        SELECT id, name, pricing_mode, base_price_cop, discount_cop, pick_count, package_stock_limit
+        SELECT id, name, pricing_mode, base_price_cop, discount_cop, discount_pct, pick_count, package_stock_limit
         FROM combos
         WHERE store_id = ${store.id} AND is_active = TRUE
       `,
@@ -328,12 +328,12 @@ export default async function handler(req, res) {
           const compQty = Number(comp?.quantity);
           if (!Number.isInteger(compQty) || compQty < 1) {
             return sendJson(res, 400, {
-              error: `Cantidad inválida de sabor dentro de "${combo.name}".`,
+              error: `Cantidad inválida de producto dentro de "${combo.name}".`,
             });
           }
           if (!eligibleMap.has(compProdId) || !productsById.has(compProdId)) {
             return sendJson(res, 400, {
-              error: `Uno de los sabores elegidos ya no aplica para "${combo.name}".`,
+              error: `Uno de los productos elegidos ya no aplica para "${combo.name}".`,
             });
           }
           groupedComponents.set(compProdId, (groupedComponents.get(compProdId) || 0) + compQty);
@@ -342,7 +342,7 @@ export default async function handler(req, res) {
 
         if (totalPicked !== combo.pick_count) {
           return sendJson(res, 400, {
-            error: `El combo "${combo.name}" requiere elegir exactamente ${combo.pick_count} sabores.`,
+            error: `El combo "${combo.name}" requiere elegir exactamente ${combo.pick_count} ${combo.pick_count === 1 ? 'producto' : 'productos'}.`,
           });
         }
 
@@ -374,12 +374,15 @@ export default async function handler(req, res) {
           });
         }
 
+        const discountPct =
+          pricingMode === 'dynamic'
+            ? Math.min(100, Math.max(0, Math.round(Number(combo.discount_pct) || 0)))
+            : 0;
+        const grossSubtotal = combo.base_price_cop + productsSumPerCombo;
+        const discountCop = Math.round(grossSubtotal * (discountPct / 100));
         const unitPriceCop =
           pricingMode === 'dynamic'
-            ? Math.max(
-                0,
-                combo.base_price_cop + productsSumPerCombo - (Number(combo.discount_cop) || 0)
-              )
+            ? Math.max(0, grossSubtotal - discountCop)
             : combo.base_price_cop + surchargeTotalPerCombo;
 
         verifiedLines.push({

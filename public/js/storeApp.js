@@ -103,6 +103,7 @@ const comboSheetTitle = document.getElementById('combo-sheet-title');
 const comboSheetFixed = document.getElementById('combo-sheet-fixed');
 const comboProgressText = document.getElementById('combo-progress-text');
 const comboLivePrice = document.getElementById('combo-live-price');
+const comboDiscountLine = document.getElementById('combo-discount-line');
 const comboProgressFill = document.getElementById('combo-progress-fill');
 const comboFlavorsContainer = document.getElementById('combo-flavors-container');
 const btnCloseComboSheet = document.getElementById('btn-close-combo-sheet');
@@ -259,6 +260,11 @@ function updateDirectProductCart(productId, delta) {
   }
 }
 
+function getComboDiscountPct(combo) {
+  if (combo.pricing_mode !== 'dynamic') return 0;
+  return Math.min(100, Math.max(0, Math.round(Number(combo.discount_pct) || 0)));
+}
+
 function getComboDisplayMinPrice(combo) {
   if (combo.pricing_mode !== 'dynamic') {
     return Math.max(0, Number(combo.base_price_cop) || 0);
@@ -285,27 +291,35 @@ function getComboDisplayMinPrice(combo) {
     cheapestSum = fallbackPrices.length > 0 ? fallbackPrices[0] * pickCount : 0;
   }
 
-  return Math.max(
-    0,
-    (Number(combo.base_price_cop) || 0) + cheapestSum - (Number(combo.discount_cop) || 0)
-  );
+  const grossSubtotal = Math.max(0, Number(combo.base_price_cop) || 0) + cheapestSum;
+  const discountPct = getComboDiscountPct(combo);
+  const discountCop = Math.round(grossSubtotal * (discountPct / 100));
+  return Math.max(0, grossSubtotal - discountCop);
 }
 
-function calculateComboUnitPrice(combo, components) {
+function calculateComboPricingBreakdown(combo, components) {
   const base = Math.max(0, Number(combo.base_price_cop) || 0);
   if (combo.pricing_mode === 'dynamic') {
     const productsSum = (components || []).reduce(
       (acc, c) => acc + Math.max(0, Number(c.price_cop) || 0) * (Number(c.quantity) || 0),
       0
     );
-    const discount = Math.max(0, Number(combo.discount_cop) || 0);
-    return Math.max(0, base + productsSum - discount);
+    const grossSubtotal = base + productsSum;
+    const discountPct = getComboDiscountPct(combo);
+    const discountCop = Math.round(grossSubtotal * (discountPct / 100));
+    const total = Math.max(0, grossSubtotal - discountCop);
+    return { grossSubtotal, discountPct, discountCop, total };
   }
   const surchargeSum = (components || []).reduce(
     (acc, c) => acc + Math.max(0, Number(c.surcharge_cop) || 0) * (Number(c.quantity) || 0),
     0
   );
-  return base + surchargeSum;
+  const total = base + surchargeSum;
+  return { grossSubtotal: total, discountPct: 0, discountCop: 0, total };
+}
+
+function calculateComboUnitPrice(combo, components) {
+  return calculateComboPricingBreakdown(combo, components).total;
 }
 
 function getCartTotals() {
@@ -584,16 +598,17 @@ function buildComboCard(combo, isSoldOut) {
 
   const desc = document.createElement('p');
   desc.className = 'product-card__desc';
-  const discountNote =
-    combo.pricing_mode === 'dynamic' && Number(combo.discount_cop) > 0
-      ? ` · Ahorras ${formatCOP(combo.discount_cop)}`
-      : '';
+  const pickWord = combo.pick_count === 1 ? 'producto' : 'productos';
   desc.textContent = combo.fixed_items_text
-    ? `Elige ${combo.pick_count} · ${combo.fixed_items_text}${discountNote}`
-    : `Combo armable · Elige ${combo.pick_count} sabores${discountNote}`;
+    ? `Elige ${combo.pick_count} ${pickWord} · ${combo.fixed_items_text}`
+    : `Combo armable · Elige ${combo.pick_count} ${pickWord}`;
+
+  const priceRow = document.createElement('div');
+  priceRow.className = 'product-card__price-row';
 
   const price = document.createElement('p');
   price.className = 'product-card__price';
+  const discountPct = getComboDiscountPct(combo);
   if (combo.pricing_mode === 'dynamic') {
     price.textContent = `Desde ${formatCOP(getComboDisplayMinPrice(combo))}`;
   } else {
@@ -604,6 +619,14 @@ function buildComboCard(combo, isSoldOut) {
       ? `Desde ${formatCOP(combo.base_price_cop)}`
       : formatCOP(combo.base_price_cop);
   }
+  priceRow.appendChild(price);
+
+  if (discountPct > 0) {
+    const discountBadge = document.createElement('span');
+    discountBadge.className = 'discount-badge';
+    discountBadge.textContent = `-${discountPct}%`;
+    priceRow.appendChild(discountBadge);
+  }
 
   const remaining = getComboRemainingStock(combo);
   const stockBadge = document.createElement('span');
@@ -612,7 +635,7 @@ function buildComboCard(combo, isSoldOut) {
     ? 'Agotado en esta tanda'
     : `${remaining} ${remaining === 1 ? 'combo disponible' : 'combos disponibles'}`;
 
-  info.append(name, desc, price, stockBadge);
+  info.append(name, desc, priceRow, stockBadge);
   row.append(media, info);
 
   const actions = document.createElement('div');
@@ -698,10 +721,21 @@ function renderComboSheetState() {
     }
   }
 
-  const livePrice = calculateComboUnitPrice(activeCombo, draftComponents);
-  comboProgressText.textContent = `Elige ${totalPicked} de ${targetCount} ${targetCount === 1 ? 'sabor' : 'sabores'}`;
+  const breakdown = calculateComboPricingBreakdown(activeCombo, draftComponents);
+  const livePrice = breakdown.total;
+  comboProgressText.textContent = `Elige ${totalPicked} de ${targetCount} ${targetCount === 1 ? 'producto' : 'productos'}`;
   comboLivePrice.textContent = formatCOP(livePrice);
   comboProgressFill.style.width = `${Math.min(100, Math.round((totalPicked / targetCount) * 100))}%`;
+
+  if (comboDiscountLine) {
+    if (isDynamic && breakdown.discountPct > 0 && totalPicked > 0 && breakdown.discountCop > 0) {
+      comboDiscountLine.innerHTML = `<span class="price-strike">${formatCOP(breakdown.grossSubtotal)}</span><span>Descuento ${breakdown.discountPct}%: −${formatCOP(breakdown.discountCop)}</span>`;
+      comboDiscountLine.classList.remove('hidden');
+    } else {
+      comboDiscountLine.textContent = '';
+      comboDiscountLine.classList.add('hidden');
+    }
+  }
 
   btnConfirmCombo.disabled = totalPicked !== targetCount;
   btnConfirmCombo.textContent =
@@ -711,7 +745,7 @@ function renderComboSheetState() {
 
   comboFlavorsContainer.innerHTML = '';
 
-  // Ordenar sabores con stock > 0 primero y agotados al final
+  // Ordenar productos con stock > 0 primero y agotados al final
   const sortedFlavors = [...(activeCombo.eligible_products || [])].sort((a, b) => {
     const remA = getProductRemainingStock(a.product_id) <= 0 ? 1 : 0;
     const remB = getProductRemainingStock(b.product_id) <= 0 ? 1 : 0;

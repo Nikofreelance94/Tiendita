@@ -760,7 +760,7 @@ async function renderUrgencyTemplate(
     ctx.font = `700 32px "${archStyle.bodyFont}", sans-serif`;
     ctx.fillText(`Sin productos con stock entre 1 y ${threshold}.`, contentX + contentW / 2, y + 160);
     ctx.font = `500 25px "${archStyle.bodyFont}", sans-serif`;
-    ctx.fillText('Sube el umbral de unidades para incluir más sabores.', contentX + contentW / 2, y + 210);
+    ctx.fillText('Sube el umbral de unidades para incluir más productos.', contentX + contentW / 2, y + 210);
     ctx.restore();
   } else {
     const photos = await Promise.all(visible.map((p) => loadImageSafe(p.image_url)));
@@ -961,7 +961,7 @@ async function renderFeaturedTemplate(ctx, { box, store, theme, archStyle, title
 
     // Si es combo, mostrar cantidad a elegir y fixed_items_text ("Incluye...")
     if (featuredItem.kind === 'combo') {
-      const pickBadge = `Combo armable · Elige ${featuredItem.pickCount} ${featuredItem.pickCount === 1 ? 'sabor' : 'sabores'}`;
+      const pickBadge = `Combo armable · Elige ${featuredItem.pickCount} ${featuredItem.pickCount === 1 ? 'producto' : 'productos'}`;
       ctx.font = `700 26px "${archStyle.bodyFont}", sans-serif`;
       const pbW = ctx.measureText(pickBadge).width + 44;
       fillRoundedRect(
@@ -1095,7 +1095,9 @@ export async function renderStoryCanvas(canvas, options) {
             .sort((a, b) => a - b)
             .slice(0, 1)
             .reduce((a, b) => a + b * pick, 0);
-    return Math.max(0, (Number(combo.base_price_cop) || 0) + cheapest - (Number(combo.discount_cop) || 0));
+    const grossMin = (Number(combo.base_price_cop) || 0) + cheapest;
+    const pct = Math.min(100, Math.max(0, Math.round(Number(combo.discount_pct) || 0)));
+    return Math.max(0, grossMin - Math.round(grossMin * (pct / 100)));
   };
 
   const availableCombos = combos

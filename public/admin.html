@@ -245,10 +245,10 @@
               <!-- Desglose por medio de pago -->
               <div id="kpi-payments-wrap" class="payment-breakdown"></div>
 
-              <!-- Bloque desplegable: Lista de empaque por sabor -->
+              <!-- Bloque desplegable: Lista de empaque por producto -->
               <details id="packing-summary-details" class="packing-details">
                 <summary>
-                  <span>📦 Lista de empaque por sabor (<span id="packing-total-units">0</span> uds)</span>
+                  <span>📦 Lista de empaque por producto (<span id="packing-total-units">0</span> uds)</span>
                 </summary>
                 <div id="packing-summary-list" class="packing-list"></div>
               </details>
@@ -307,7 +307,7 @@
                   id="new-section-name"
                   type="text"
                   class="input"
-                  placeholder="Nueva sección (ej. Sabores clásicos, Combos regalo...)"
+                  placeholder="Nueva sección (ej. Destacados, Kits de regalo...)"
                   maxlength="50"
                   required
                 />
@@ -346,8 +346,8 @@
                 <div>
                   <h2 id="catalog-combos-title" class="section-title">Combos armables</h2>
                   <p class="section-desc" style="margin-bottom: 0;">
-                    Permite elegir varios sabores con recargos opcionales en COP y stock real
-                    calculado automáticamente.
+                    Permite armar kits con varios productos, descuento porcentual opcional y stock
+                    real calculado automáticamente.
                   </p>
                 </div>
                 <button type="button" id="btn-open-combo-modal" class="btn btn--primary btn--sm">
@@ -499,7 +499,7 @@
                         id="ai-business-type"
                         type="text"
                         class="input"
-                        placeholder="Ej. Mermeladas artesanales bajas en azúcar"
+                        placeholder="Ej. Velas aromáticas, ropa o regalos personalizados"
                         maxlength="140"
                       />
                     </div>
@@ -696,7 +696,7 @@
                     <div id="webhook-test-feedback" class="alert hidden" role="status"></div>
                     <p class="field__hint">
                       Al confirmar un pedido, Tiendita enviará automáticamente las filas desglosadas
-                      por sabor a tu hoja de cálculo sin retrasar el panel.
+                      por producto a tu hoja de cálculo sin retrasar el panel.
                     </p>
                     <details class="packing-details" style="margin-top: 4px;">
                       <summary><span>📘 Cómo conectar tu Google Sheet (2 minutos)</span></summary>
@@ -713,10 +713,10 @@
   }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['Fecha','Codigo_Pedido','Cliente','Sabor_Producto','Origen','Unidades','Ingreso_Atribuido_COP','Medio_Pago']);
+    sheet.appendRow(['Fecha','Codigo_Pedido','Cliente','Producto','Origen','Unidades','Ingreso_Atribuido_COP','Medio_Pago']);
   }
   (data.rows || []).forEach(function(r) {
-    sheet.appendRow([r.Fecha, r.Codigo_Pedido, r.Cliente, r.Sabor_Producto, r.Origen, r.Unidades, r.Ingreso_Atribuido_COP, r.Medio_Pago]);
+    sheet.appendRow([r.Fecha, r.Codigo_Pedido, r.Cliente, r.Producto || r.producto, r.Origen, r.Unidades, r.Ingreso_Atribuido_COP, r.Medio_Pago]);
   });
   return ContentService.createTextOutput('OK');
 }</pre>
@@ -1046,7 +1046,7 @@
         <form id="form-product" class="stack" novalidate>
           <div class="field">
             <label for="prod-name" class="field__label">Nombre del producto</label>
-            <input id="prod-name" type="text" class="input" placeholder="Ej. Mermelada de Arándano 250g" maxlength="90" required />
+            <input id="prod-name" type="text" class="input" placeholder="Ej. Vela aromática 200g" maxlength="90" required />
           </div>
 
           <div class="field">
@@ -1122,7 +1122,7 @@
         <form id="form-combo" class="stack" novalidate>
           <div class="field">
             <label for="combo-name" class="field__label">Nombre del combo</label>
-            <input id="combo-name" type="text" class="input" placeholder="Ej. Caja Navideña x3 Sabores" maxlength="90" required />
+            <input id="combo-name" type="text" class="input" placeholder="Ej. Kit Regalo x3" maxlength="90" required />
           </div>
 
           <div class="field">
@@ -1133,7 +1133,7 @@
           <div class="field">
             <label for="combo-pricing-mode" class="field__label">Modo de precio</label>
             <select id="combo-pricing-mode" class="select">
-              <option value="fixed">Precio fijo + recargos opcionales</option>
+              <option value="fixed">Precio fijo</option>
               <option value="dynamic">Suma dinámica (empaque + precio real de cada producto)</option>
             </select>
           </div>
@@ -1153,17 +1153,17 @@
             <div class="field">
               <label for="combo-pick-count" class="field__label">Cantidad a elegir</label>
               <input id="combo-pick-count" type="number" inputmode="numeric" min="1" max="50" step="1" class="input" value="3" required />
-              <p class="field__hint">Ej. 3 sabores</p>
+              <p class="field__hint">Ej. 3 productos</p>
             </div>
           </div>
 
           <div id="combo-discount-wrap" class="field hidden">
-            <label for="combo-discount-cop" class="field__label">Descuento del kit (COP, opcional)</label>
+            <label for="combo-discount-pct" class="field__label">Descuento del kit (%, opcional)</label>
             <div class="input-group">
-              <span class="input-group__prefix">−$</span>
-              <input id="combo-discount-cop" type="number" inputmode="numeric" min="0" step="500" class="input" placeholder="0" value="0" />
+              <input id="combo-discount-pct" type="number" inputmode="numeric" min="0" max="100" step="1" class="input" placeholder="0" value="0" />
+              <span class="input-group__prefix">%</span>
             </div>
-            <p id="combo-discount-preview" class="field__hint">$0 COP de descuento</p>
+            <p class="field__hint">Se aplica sobre el total del kit (empaque + productos elegidos)</p>
           </div>
 
           <div class="field">
@@ -1172,7 +1172,7 @@
               id="combo-fixed-items"
               type="text"
               class="input"
-              placeholder="Ej. Incluye caja navideña + galletas de arroz"
+              placeholder="Ej. Incluye caja de regalo + tarjeta personalizada"
               maxlength="240"
             />
           </div>
@@ -1186,16 +1186,14 @@
               min="0"
               step="1"
               class="input"
-              placeholder="Déjalo vacío si solo depende del stock de sabores"
+              placeholder="Déjalo vacío si solo depende del stock de productos"
             />
           </div>
 
           <div class="field">
-            <span id="combo-eligible-label" class="field__label">
-              Productos elegibles y recargo por sabor especial (COP)
-            </span>
+            <span id="combo-eligible-label" class="field__label">Productos elegibles</span>
             <p id="combo-eligible-hint" class="field__hint">
-              Marca los sabores incluidos en el combo y escribe recargo si aplica (ej. 2000 para +$2.000).
+              Marca los productos que tus clientes pueden elegir al armar este combo.
             </p>
             <div id="combo-eligible-list" class="eligible-picker"></div>
             <div id="combo-live-stock" class="alert alert--info" style="margin-top: 6px;">

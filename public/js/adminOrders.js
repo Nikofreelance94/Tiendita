@@ -141,7 +141,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
               fecha,
               order.order_code,
               order.customer_name,
-              comp.name || 'Sabor',
+              comp.name || 'Producto',
               `Combo: ${item.item_name_snapshot}`,
               Number(comp.quantity) * qty,
               shares[idx],
@@ -173,7 +173,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
               fecha,
               order.order_code,
               order.customer_name,
-              comp.name || 'Sabor',
+              comp.name || 'Producto',
               `Combo: ${item.item_name_snapshot}`,
               compUnits,
               shares[idx] + exactSurcharge,
@@ -272,7 +272,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
       }
     }
 
-    // Lista de empaque por sabor
+    // Lista de empaque por producto
     const packing = Array.isArray(kpis.packing_summary) ? kpis.packing_summary : [];
     const totalUnits = packing.reduce((acc, p) => acc + (p.total_qty || 0), 0);
     packingTotalUnits.textContent = String(totalUnits);
@@ -288,12 +288,12 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
 
         const left = document.createElement('div');
         const nameStrong = document.createElement('strong');
-        nameStrong.textContent = `${sku.name}: ${sku.total_qty} ${sku.total_qty === 1 ? 'ud' : 'uds'}`;
+        nameStrong.textContent = `${sku.name}: ${sku.total_qty} ${sku.total_qty === 1 ? 'unidad' : 'unidades'}`;
         left.appendChild(nameStrong);
 
         const right = document.createElement('span');
         right.className = 'field__hint';
-        right.textContent = `(${sku.loose_qty} sueltos + ${sku.combo_qty} en combos)`;
+        right.textContent = `(${sku.loose_qty} sueltas + ${sku.combo_qty} en combos)`;
 
         row.append(left, right);
         packingSummaryList.appendChild(row);
@@ -377,7 +377,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
 
       meta.append(metaLeft, totalEl);
 
-      // Detalle de ítems y sabores
+      // Detalle de ítems y productos de combos
       const itemsBox = document.createElement('div');
       itemsBox.className = 'order-items-box';
 
@@ -633,7 +633,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
         'Fecha',
         'Codigo_Pedido',
         'Cliente',
-        'Sabor_Producto',
+        'Producto',
         'Origen',
         'Unidades',
         'Ingreso_Atribuido_COP',
@@ -652,7 +652,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
     });
   }
 
-  // Exportación CSV 2 — Resumen del periodo (por sabor + por medio de pago)
+  // Exportación CSV 2 — Resumen del periodo (por producto + por medio de pago)
   if (btnExportCsvSummary) {
     btnExportCsvSummary.addEventListener('click', () => {
       if (!currentStore || !latestKpis) {
@@ -668,7 +668,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
 
       const rows = [
         [
-          'Sabor_Producto',
+          'Producto',
           'Unidades_Sueltas',
           'Unidades_En_Combos',
           'Total_Unidades',
@@ -693,7 +693,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
           sku.revenue_cop || 0,
         ]);
       }
-      rows.push(['TOTAL SABORES', sumLoose, sumCombo, sumTotal, sumRev]);
+      rows.push(['TOTAL PRODUCTOS', sumLoose, sumCombo, sumTotal, sumRev]);
       rows.push([]);
       rows.push(['Medio_Pago', 'Pedidos_Confirmados', 'Total_COP']);
       for (const pm of payments) {

@@ -38,6 +38,13 @@ function sanitizePricingMode(raw) {
   return String(raw || '').trim().toLowerCase() === 'dynamic' ? 'dynamic' : 'fixed';
 }
 
+function parseDiscountPct(raw) {
+  if (raw === undefined || raw === null || raw === '') return 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > 100) return NaN;
+  return n;
+}
+
 async function hydrateCombos(sql, storeId, comboIdFilter = null) {
   const combos = comboIdFilter
     ? await sql`
@@ -49,6 +56,7 @@ async function hydrateCombos(sql, storeId, comboIdFilter = null) {
           pricing_mode,
           base_price_cop,
           discount_cop,
+          discount_pct,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -69,6 +77,7 @@ async function hydrateCombos(sql, storeId, comboIdFilter = null) {
           pricing_mode,
           base_price_cop,
           discount_cop,
+          discount_pct,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -222,13 +231,14 @@ export default async function handler(req, res) {
         });
       }
 
-      const discountCop =
-        pricingMode === 'dynamic' ? parseNonNegInt(body.discount_cop, 0) : 0;
-      if (Number.isNaN(discountCop)) {
+      const discountPct =
+        pricingMode === 'dynamic' ? parseDiscountPct(body.discount_pct) : 0;
+      if (Number.isNaN(discountPct)) {
         return sendJson(res, 400, {
-          error: 'El descuento del kit debe ser un número entero mayor o igual a 0.',
+          error: 'El descuento del kit (%) debe ser un número entero entre 0 y 100.',
         });
       }
+      const discountCop = 0;
 
       const pickCount = parseNonNegInt(body.pick_count);
       if (pickCount === null || Number.isNaN(pickCount) || pickCount < 1) {
@@ -287,6 +297,7 @@ export default async function handler(req, res) {
           pricing_mode,
           base_price_cop,
           discount_cop,
+          discount_pct,
           pick_count,
           fixed_items_text,
           package_stock_limit,
@@ -301,6 +312,7 @@ export default async function handler(req, res) {
           ${pricingMode},
           ${basePrice},
           ${discountCop},
+          ${discountPct},
           ${pickCount},
           ${fixedItemsText},
           ${packageStockLimit},
@@ -313,10 +325,9 @@ export default async function handler(req, res) {
 
       const comboId = inserted[0].id;
       for (const item of eligibleCheck.items) {
-        const surcharge = pricingMode === 'dynamic' ? 0 : item.surcharge_cop;
         await ctx.sql`
           INSERT INTO combo_eligible_products (combo_id, product_id, surcharge_cop)
-          VALUES (${comboId}, ${item.product_id}, ${surcharge})
+          VALUES (${comboId}, ${item.product_id}, 0)
         `;
       }
 
@@ -350,7 +361,8 @@ export default async function handler(req, res) {
       let nextSectionId = current.section_id;
       let nextPricingMode = sanitizePricingMode(current.pricing_mode);
       let nextBasePrice = current.base_price_cop;
-      let nextDiscountCop = Number(current.discount_cop) || 0;
+      const nextDiscountCop = 0;
+      let nextDiscountPct = Math.min(100, Math.max(0, Number(current.discount_pct) || 0));
       let nextPickCount = current.pick_count;
       let nextFixedText = current.fixed_items_text || '';
       let nextPackageLimit = current.package_stock_limit;
@@ -379,7 +391,7 @@ export default async function handler(req, res) {
       if (body.pricing_mode !== undefined) {
         nextPricingMode = sanitizePricingMode(body.pricing_mode);
         if (nextPricingMode === 'fixed') {
-          nextDiscountCop = 0;
+          nextDiscountPct = 0;
         }
       }
 
@@ -391,12 +403,14 @@ export default async function handler(req, res) {
         nextBasePrice = parsed;
       }
 
-      if (body.discount_cop !== undefined) {
-        const parsedDiscount = parseNonNegInt(body.discount_cop, 0);
-        if (Number.isNaN(parsedDiscount)) {
-          return sendJson(res, 400, { error: 'El descuento del kit en COP es inválido.' });
+      if (body.discount_pct !== undefined) {
+        const parsedPct = parseDiscountPct(body.discount_pct);
+        if (Number.isNaN(parsedPct)) {
+          return sendJson(res, 400, {
+            error: 'El descuento del kit (%) debe ser un número entero entre 0 y 100.',
+          });
         }
-        nextDiscountCop = nextPricingMode === 'dynamic' ? parsedDiscount : 0;
+        nextDiscountPct = nextPricingMode === 'dynamic' ? parsedPct : 0;
       }
 
       if (body.pick_count !== undefined) {
@@ -458,6 +472,7 @@ export default async function handler(req, res) {
           pricing_mode = ${nextPricingMode},
           base_price_cop = ${nextBasePrice},
           discount_cop = ${nextDiscountCop},
+          discount_pct = ${nextDiscountPct},
           pick_count = ${nextPickCount},
           fixed_items_text = ${nextFixedText},
           package_stock_limit = ${nextPackageLimit},
@@ -473,10 +488,9 @@ export default async function handler(req, res) {
           DELETE FROM combo_eligible_products WHERE combo_id = ${comboId}
         `;
         for (const item of nextEligibleItems) {
-          const surcharge = nextPricingMode === 'dynamic' ? 0 : item.surcharge_cop;
           await ctx.sql`
             INSERT INTO combo_eligible_products (combo_id, product_id, surcharge_cop)
-            VALUES (${comboId}, ${item.product_id}, ${surcharge})
+            VALUES (${comboId}, ${item.product_id}, 0)
           `;
         }
       }
