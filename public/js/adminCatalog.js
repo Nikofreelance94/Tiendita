@@ -62,7 +62,7 @@ async function uploadWebpToBlob({ dataUrl, folder, filename, oldUrl }) {
 /**
  * Controlador completo de la pestaña Catálogo (Secciones, Productos y Combos Armables).
  */
-export function createCatalogManager({ showToast }) {
+export function createCatalogManager({ showToast, onProductsCountChanged } = {}) {
   // Referencias: Secciones
   const formAddSection = document.getElementById('form-add-section');
   const newSectionInput = document.getElementById('new-section-name');
@@ -413,6 +413,9 @@ export function createCatalogManager({ showToast }) {
 
   function renderProducts() {
     renderQuota();
+    if (typeof onProductsCountChanged === 'function') {
+      onProductsCountChanged(products.length);
+    }
     productsListEl.innerHTML = '';
 
     const filtered =

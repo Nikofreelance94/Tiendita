@@ -2,7 +2,7 @@
 <html lang="es-CO">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Panel de Administración — Tiendita</title>
     <meta name="description" content="Gestiona productos, combos armables, pedidos, gráficos 1080x1920 e identidad visual de tu Tiendita." />
     <meta name="theme-color" content="#143A2F" />
@@ -30,7 +30,7 @@
     <header class="admin-header">
       <div class="container admin-header__inner">
         <div class="admin-header__left">
-          <a href="/admin" class="brand-logo brand-logo--responsive" aria-label="Tiendita — Panel de administración">
+          <a href="/admin" class="brand-logo admin-brand-logo" aria-label="Tiendita — Panel de administración">
             <img
               src="/assets/brand/logo-horizontal-green.svg"
               alt="Tiendita"
@@ -49,31 +49,104 @@
 
           <div id="store-switcher-wrap" class="store-switcher hidden">
             <label for="store-selector" class="sr-only">Seleccionar tienda</label>
-            <select id="store-selector" class="select"></select>
+            <select id="store-selector" class="select store-switcher__select"></select>
             <button
               type="button"
               id="btn-copy-store-link"
-              class="btn btn--secondary btn--sm copy-link-btn hidden"
+              class="btn btn--secondary btn--sm copy-link-btn header-desktop-only hidden"
               aria-label="Copiar enlace público de tu tienda"
             >
               <span class="td-icon" data-td-icon="share-link" data-td-icon-size="18" aria-hidden="true"></span>
               <span class="copy-link-label">Copiar link</span>
             </button>
-            <button type="button" id="btn-new-store" class="btn btn--secondary btn--sm">
+            <button type="button" id="btn-new-store" class="btn btn--secondary btn--sm header-desktop-only">
               + Nueva tienda
             </button>
           </div>
         </div>
 
         <div class="admin-header__right">
-          <a id="btn-view-store" href="#" target="_blank" rel="noopener" class="btn btn--ghost btn--sm hidden">
-            Ver tienda ↗
-          </a>
-          <a id="btn-superadmin" href="/superadmin" class="btn btn--ghost btn--sm hidden">
-            Superadmin
-          </a>
-          <span id="user-email-badge" class="field__hint"></span>
-          <button type="button" id="btn-logout" class="btn btn--secondary btn--sm">Salir</button>
+          <div class="header-desktop-actions">
+            <a id="btn-view-store" href="#" target="_blank" rel="noopener" class="btn btn--ghost btn--sm hidden">
+              Ver tienda ↗
+            </a>
+            <a id="btn-superadmin" href="/superadmin" class="btn btn--ghost btn--sm hidden">
+              Superadmin
+            </a>
+            <span id="user-email-badge" class="field__hint"></span>
+            <button type="button" id="btn-logout" class="btn btn--secondary btn--sm">Salir</button>
+          </div>
+
+          <div class="header-mobile-menu">
+            <button
+              type="button"
+              id="btn-mobile-menu"
+              class="icon-btn header-menu-trigger"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="mobile-header-popover"
+              aria-label="Abrir menú de acciones"
+            >
+              <span aria-hidden="true">⋮</span>
+            </button>
+
+            <div
+              id="mobile-header-popover"
+              class="header-popover hidden"
+              role="menu"
+              aria-label="Acciones de la tienda y cuenta"
+            >
+              <div id="mobile-menu-email" class="header-popover__email hidden"></div>
+              <button
+                type="button"
+                id="mobile-btn-copy-link"
+                class="header-popover__item hidden"
+                role="menuitem"
+              >
+                <span class="td-icon" data-td-icon="share-link" data-td-icon-size="18" aria-hidden="true"></span>
+                <span class="copy-link-label">Copiar link de la tienda</span>
+              </button>
+              <a
+                id="mobile-btn-view-store"
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="header-popover__item hidden"
+                role="menuitem"
+              >
+                <span class="header-popover__glyph" aria-hidden="true">↗</span>
+                <span>Ver tienda pública</span>
+              </a>
+              <button
+                type="button"
+                id="mobile-btn-new-store"
+                class="header-popover__item"
+                role="menuitem"
+              >
+                <span class="header-popover__glyph" aria-hidden="true">+</span>
+                <span>Nueva tienda</span>
+              </button>
+              <a
+                id="mobile-btn-superadmin"
+                href="/superadmin"
+                class="header-popover__item hidden"
+                role="menuitem"
+              >
+                <span class="header-popover__glyph" aria-hidden="true">★</span>
+                <span>Superadmin</span>
+              </a>
+              <div class="header-popover__sep" role="separator"></div>
+              <button
+                type="button"
+                id="mobile-btn-logout"
+                class="header-popover__item header-popover__item--danger"
+                role="menuitem"
+              >
+                <span class="header-popover__glyph" aria-hidden="true">⎋</span>
+                <span>Salir</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -106,7 +179,7 @@
               </button>
             </div>
 
-            <div id="onboarding-error" class="alert alert--error hidden" style="margin-bottom: 16px;"></div>
+            <div id="onboarding-error" class="alert alert--error hidden" role="alert" style="margin-bottom: 16px;"></div>
 
             <form id="form-create-store" class="stack" novalidate>
               <div class="field">
@@ -118,14 +191,17 @@
                   class="input"
                   placeholder="Ej. Repostería Dulce Canela"
                   maxlength="80"
+                  autocomplete="organization"
+                  aria-describedby="err-create-name"
                   required
                 />
+                <p id="err-create-name" class="field__error hidden" role="alert"></p>
               </div>
 
               <div class="field">
                 <label for="create-slug" class="field__label">Enlace de tu catálogo (slug)</label>
-                <div class="input-group">
-                  <span class="input-group__prefix" id="create-origin-prefix">/</span>
+                <div id="create-slug-group" class="input-group input-group--slug">
+                  <label for="create-slug" class="input-group__prefix input-group__prefix--slug" id="create-origin-prefix">/</label>
                   <input
                     id="create-slug"
                     name="slug"
@@ -133,19 +209,24 @@
                     class="input"
                     placeholder="dulce-canela"
                     maxlength="48"
+                    autocapitalize="none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    aria-describedby="err-create-slug"
                     required
                   />
                 </div>
+                <p id="err-create-slug" class="field__error hidden" role="alert"></p>
                 <div class="url-preview">
-                  <span>Tu enlace será:</span>
-                  <strong id="create-url-preview">...</strong>
+                  <span class="url-preview__label">Tu enlace será:</span>
+                  <span class="url-preview__url" id="create-url-preview">https://tiendita.nikofreelance.app/<wbr /><strong id="create-url-slug">tu-tienda</strong></span>
                 </div>
               </div>
 
               <div class="field">
                 <label for="create-whatsapp" class="field__label">WhatsApp de pedidos (Colombia)</label>
-                <div class="input-group">
-                  <span class="input-group__prefix">🇨🇴 +57</span>
+                <div id="create-whatsapp-group" class="input-group">
+                  <label for="create-whatsapp" class="input-group__prefix input-group__prefix--click">🇨🇴 +57</label>
                   <input
                     id="create-whatsapp"
                     name="whatsapp_number"
@@ -154,9 +235,12 @@
                     class="input"
                     placeholder="3001234567"
                     maxlength="12"
+                    autocomplete="tel-national"
+                    aria-describedby="err-create-whatsapp"
                     required
                   />
                 </div>
+                <p id="err-create-whatsapp" class="field__error hidden" role="alert"></p>
                 <p class="field__hint">Ingresa los 10 dígitos de tu celular en Colombia.</p>
               </div>
 
@@ -174,7 +258,7 @@
               </div>
 
               <div class="field">
-                <span class="field__label">Medios de pago aceptados</span>
+                <label for="create-payment-input" class="field__label">Medios de pago aceptados</label>
                 <div id="create-payments-chips" class="chips-list"></div>
                 <div class="inline-add">
                   <input
@@ -183,15 +267,19 @@
                     class="input"
                     placeholder="Agregar medio (ej. Bancolombia, Bre-B...)"
                     maxlength="50"
+                    aria-describedby="err-create-payments"
                   />
                   <button type="button" id="create-payment-add" class="btn btn--secondary btn--sm">
                     Agregar
                   </button>
                 </div>
+                <p id="err-create-payments" class="field__error hidden" role="alert"></p>
               </div>
 
-              <button type="submit" id="btn-submit-create-store" class="btn btn--primary btn--full">
-                Crear tienda y pasar a Identidad Visual →
+              <div id="onboarding-submit-error" class="alert alert--error hidden" role="alert"></div>
+
+              <button type="submit" id="btn-submit-create-store" class="btn btn--primary btn--full btn--cta-nowrap">
+                Crear tienda y <span class="nowrap">continuar →</span>
               </button>
             </form>
           </div>
@@ -391,6 +479,17 @@
 
             <!-- Sub-sección Identidad Visual -->
             <div id="section-identity" class="studio-grid">
+              <!-- Puente contextual superior visible cuando la tienda aún tiene 0 productos -->
+              <div id="brand-empty-catalog-bridge" class="brand-bridge-banner hidden" role="region" aria-label="Siguiente paso: agregar productos">
+                <div class="brand-bridge-banner__text">
+                  <strong>¿Listo para cargar tu catálogo?</strong>
+                  <span>Tu tienda aún tiene 0 productos. Puedes personalizar tu marca ahora o empezar a subir productos de una vez.</span>
+                </div>
+                <button type="button" id="btn-brand-goto-catalog-top" class="btn btn--secondary btn--sm brand-bridge-banner__btn">
+                  Ir a agregar productos <span class="nowrap">→</span>
+                </button>
+              </div>
+
               <div class="stack">
                 <article class="card">
                   <h2 class="section-title">1. Logo de tu marca</h2>
@@ -580,9 +679,14 @@
                   </div>
                 </article>
 
-                <button type="button" id="btn-save-identity" class="btn btn--primary btn--full">
-                  Guardar identidad
-                </button>
+                <div class="brand-actions-row">
+                  <button type="button" id="btn-save-identity" class="btn btn--primary btn--full">
+                    Guardar identidad
+                  </button>
+                  <button type="button" id="btn-brand-goto-catalog" class="btn btn--secondary btn--full">
+                    Ir a agregar productos <span class="nowrap">→</span>
+                  </button>
+                </div>
               </div>
 
               <aside class="preview-sticky" aria-label="Vista previa en vivo del catálogo">

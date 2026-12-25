@@ -29,6 +29,21 @@ const btnSuperadmin = document.getElementById('btn-superadmin');
 const userEmailBadge = document.getElementById('user-email-badge');
 const btnLogout = document.getElementById('btn-logout');
 
+// Menú popover compacto del encabezado en móvil (<768px)
+const btnMobileMenu = document.getElementById('btn-mobile-menu');
+const mobileHeaderPopover = document.getElementById('mobile-header-popover');
+const mobileMenuEmail = document.getElementById('mobile-menu-email');
+const mobileBtnCopyLink = document.getElementById('mobile-btn-copy-link');
+const mobileBtnViewStore = document.getElementById('mobile-btn-view-store');
+const mobileBtnNewStore = document.getElementById('mobile-btn-new-store');
+const mobileBtnSuperadmin = document.getElementById('mobile-btn-superadmin');
+const mobileBtnLogout = document.getElementById('mobile-btn-logout');
+
+// Puente de Identidad Visual hacia Catálogo
+const brandEmptyCatalogBridge = document.getElementById('brand-empty-catalog-bridge');
+const btnBrandGotoCatalogTop = document.getElementById('btn-brand-goto-catalog-top');
+const btnBrandGotoCatalog = document.getElementById('btn-brand-goto-catalog');
+
 // Navegación inferior (Pedidos / Catálogo / Marca / Gráficos)
 const bottomNavButtons = Array.from(document.querySelectorAll('#admin-bottom-nav [data-nav]'));
 const navViews = {
@@ -42,17 +57,25 @@ const navViews = {
 const onboardingTitle = document.getElementById('onboarding-title');
 const onboardingSubtitle = document.getElementById('onboarding-subtitle');
 const onboardingError = document.getElementById('onboarding-error');
+const onboardingSubmitError = document.getElementById('onboarding-submit-error');
 const formCreateStore = document.getElementById('form-create-store');
 const createNameInput = document.getElementById('create-name');
+const createSlugGroup = document.getElementById('create-slug-group');
 const createSlugInput = document.getElementById('create-slug');
 const createOriginPrefix = document.getElementById('create-origin-prefix');
 const createUrlPreview = document.getElementById('create-url-preview');
+const createUrlSlug = document.getElementById('create-url-slug');
+const createWhatsappGroup = document.getElementById('create-whatsapp-group');
 const createWhatsappInput = document.getElementById('create-whatsapp');
 const createBannerInput = document.getElementById('create-banner');
 const createPaymentsChips = document.getElementById('create-payments-chips');
 const createPaymentInput = document.getElementById('create-payment-input');
 const createPaymentAddBtn = document.getElementById('create-payment-add');
 const btnSubmitCreateStore = document.getElementById('btn-submit-create-store');
+const errCreateName = document.getElementById('err-create-name');
+const errCreateSlug = document.getElementById('err-create-slug');
+const errCreateWhatsapp = document.getElementById('err-create-whatsapp');
+const errCreatePayments = document.getElementById('err-create-payments');
 
 // Sub-secciones dentro de la pestaña Marca
 const adminTabButtons = Array.from(document.querySelectorAll('.admin-tab'));
@@ -179,15 +202,84 @@ function renderChips(container, list, onRemove) {
   }
 }
 
+const mobileHeaderMql = window.matchMedia('(max-width: 767px)');
+const compactSlugMql = window.matchMedia('(max-width: 519px)');
+
 function updateOriginLabels() {
-  const hostDisplay = `${PUBLIC_HOST}/`;
-  createOriginPrefix.textContent = hostDisplay;
-  editOriginPrefix.textContent = hostDisplay;
+  const fullHost = `${PUBLIC_HOST}/`;
+  if (createOriginPrefix) {
+    createOriginPrefix.textContent = compactSlugMql.matches ? '/' : fullHost;
+  }
+  if (editOriginPrefix) {
+    editOriginPrefix.textContent = compactSlugMql.matches ? '/' : fullHost;
+  }
 }
 
 function updateCreateUrlPreview() {
   const slug = normalizeSlugClient(createSlugInput.value) || 'tu-tienda';
-  createUrlPreview.textContent = `${PUBLIC_ORIGIN}/${slug}`;
+  if (createUrlSlug) {
+    createUrlSlug.textContent = slug;
+  } else if (createUrlPreview) {
+    createUrlPreview.textContent = `${PUBLIC_ORIGIN}/${slug}`;
+  }
+}
+
+function setCreateFieldError(inputOrGroup, errEl, message) {
+  if (inputOrGroup) inputOrGroup.classList.add('is-invalid');
+  if (errEl) {
+    errEl.textContent = message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function clearCreateFieldError(inputOrGroup, errEl) {
+  if (inputOrGroup) inputOrGroup.classList.remove('is-invalid');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+}
+
+function clearAllCreateFieldErrors() {
+  clearCreateFieldError(createNameInput, errCreateName);
+  clearCreateFieldError(createSlugGroup || createSlugInput, errCreateSlug);
+  clearCreateFieldError(createWhatsappGroup || createWhatsappInput, errCreateWhatsapp);
+  clearCreateFieldError(createPaymentInput, errCreatePayments);
+  if (onboardingError) {
+    onboardingError.textContent = '';
+    onboardingError.classList.add('hidden');
+  }
+  if (onboardingSubmitError) {
+    onboardingSubmitError.textContent = '';
+    onboardingSubmitError.classList.add('hidden');
+  }
+}
+
+function normalizeColombianWhatsappClient(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('57')) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
+function setBrandCatalogBridgeVisible(isEmpty) {
+  if (brandEmptyCatalogBridge) {
+    brandEmptyCatalogBridge.classList.toggle('hidden', !isEmpty);
+  }
+}
+
+function closeMobileHeaderMenu() {
+  if (!mobileHeaderPopover || !btnMobileMenu) return;
+  mobileHeaderPopover.classList.add('hidden');
+  btnMobileMenu.setAttribute('aria-expanded', 'false');
+}
+
+function toggleMobileHeaderMenu() {
+  if (!mobileHeaderPopover || !btnMobileMenu) return;
+  const willOpen = mobileHeaderPopover.classList.contains('hidden');
+  mobileHeaderPopover.classList.toggle('hidden', !willOpen);
+  btnMobileMenu.setAttribute('aria-expanded', String(willOpen));
 }
 
 function getActiveStore() {
@@ -244,7 +336,12 @@ const brandStudio = createBrandStudio({
   },
 });
 
-const catalogManager = createCatalogManager({ showToast });
+const catalogManager = createCatalogManager({
+  showToast,
+  onProductsCountChanged(count) {
+    setBrandCatalogBridgeVisible(count === 0);
+  },
+});
 
 const graphicsStudio = createGraphicsStudio({
   showToast,
@@ -271,12 +368,21 @@ const ordersManager = createOrdersManager({
 function syncHeaderStoreLink() {
   const active = getActiveStore();
   if (active) {
+    const publicUrl = `${PUBLIC_ORIGIN}/${active.slug}`;
     btnViewStore.href = `/${active.slug}`;
     btnViewStore.classList.remove('hidden');
     if (btnCopyStoreLink) {
       btnCopyStoreLink.classList.remove('hidden');
-      btnCopyStoreLink.dataset.url = `${PUBLIC_ORIGIN}/${active.slug}`;
-      btnCopyStoreLink.title = `Copiar ${PUBLIC_ORIGIN}/${active.slug}`;
+      btnCopyStoreLink.dataset.url = publicUrl;
+      btnCopyStoreLink.title = `Copiar ${publicUrl}`;
+    }
+    if (mobileBtnViewStore) {
+      mobileBtnViewStore.href = `/${active.slug}`;
+      mobileBtnViewStore.classList.remove('hidden');
+    }
+    if (mobileBtnCopyLink) {
+      mobileBtnCopyLink.classList.remove('hidden');
+      mobileBtnCopyLink.dataset.url = publicUrl;
     }
   } else {
     btnViewStore.classList.add('hidden');
@@ -284,44 +390,120 @@ function syncHeaderStoreLink() {
       btnCopyStoreLink.classList.add('hidden');
       btnCopyStoreLink.dataset.url = '';
     }
+    if (mobileBtnViewStore) {
+      mobileBtnViewStore.classList.add('hidden');
+    }
+    if (mobileBtnCopyLink) {
+      mobileBtnCopyLink.classList.add('hidden');
+      mobileBtnCopyLink.dataset.url = '';
+    }
+  }
+}
+
+async function handleCopyStoreLink({ fromMobileMenu = false } = {}) {
+  const active = getActiveStore();
+  if (!active) return;
+  const publicUrl = `${PUBLIC_ORIGIN}/${active.slug}`;
+  const copied = await copyTextToClipboard(publicUrl);
+
+  if (fromMobileMenu) {
+    closeMobileHeaderMenu();
+  }
+
+  if (copied) {
+    const targets = [
+      { btn: btnCopyStoreLink, idleText: 'Copiar link' },
+      { btn: mobileBtnCopyLink, idleText: 'Copiar link de la tienda' },
+    ];
+    for (const item of targets) {
+      if (!item.btn) continue;
+      const labelEl = item.btn.querySelector('.copy-link-label');
+      item.btn.classList.add('is-copied');
+      if (labelEl) labelEl.textContent = '¡Link copiado!';
+    }
+    if (fromMobileMenu) {
+      showToast('¡Link copiado!', 'success');
+    }
+    clearTimeout(copyLinkFeedbackTimer);
+    copyLinkFeedbackTimer = setTimeout(() => {
+      for (const item of targets) {
+        if (!item.btn) continue;
+        const labelEl = item.btn.querySelector('.copy-link-label');
+        item.btn.classList.remove('is-copied');
+        if (labelEl) labelEl.textContent = item.idleText;
+      }
+    }, 2000);
+  } else {
+    showToast(`Copia tu enlace: ${publicUrl}`, 'info');
   }
 }
 
 if (btnCopyStoreLink) {
-  btnCopyStoreLink.addEventListener('click', async () => {
-    const active = getActiveStore();
-    if (!active) return;
-    const publicUrl = `${PUBLIC_ORIGIN}/${active.slug}`;
-    const copied = await copyTextToClipboard(publicUrl);
+  btnCopyStoreLink.addEventListener('click', () => handleCopyStoreLink({ fromMobileMenu: false }));
+}
+if (mobileBtnCopyLink) {
+  mobileBtnCopyLink.addEventListener('click', () => handleCopyStoreLink({ fromMobileMenu: true }));
+}
 
-    if (copied) {
-      const labelEl = btnCopyStoreLink.querySelector('.copy-link-label');
-      btnCopyStoreLink.classList.add('is-copied');
-      if (labelEl) labelEl.textContent = '¡Link copiado!';
-      else btnCopyStoreLink.textContent = '¡Link copiado!';
-      clearTimeout(copyLinkFeedbackTimer);
-      copyLinkFeedbackTimer = setTimeout(() => {
-        btnCopyStoreLink.classList.remove('is-copied');
-        if (labelEl) labelEl.textContent = 'Copiar link';
-        else btnCopyStoreLink.textContent = '📋 Copiar link';
-      }, 2000);
-    } else {
-      showToast(`Copia tu enlace: ${publicUrl}`, 'info');
+if (btnMobileMenu && mobileHeaderPopover) {
+  btnMobileMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMobileHeaderMenu();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (
+      !mobileHeaderPopover.classList.contains('hidden') &&
+      !mobileHeaderPopover.contains(e.target) &&
+      !btnMobileMenu.contains(e.target)
+    ) {
+      closeMobileHeaderMenu();
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileHeaderMenu();
   });
 }
 
+if (mobileBtnViewStore) {
+  mobileBtnViewStore.addEventListener('click', () => closeMobileHeaderMenu());
+}
+if (mobileBtnSuperadmin) {
+  mobileBtnSuperadmin.addEventListener('click', () => closeMobileHeaderMenu());
+}
+if (mobileBtnNewStore) {
+  mobileBtnNewStore.addEventListener('click', () => {
+    closeMobileHeaderMenu();
+    showOnboardingView({ isAdditional: stores.length > 0 });
+  });
+}
+
+if (btnBrandGotoCatalogTop) {
+  btnBrandGotoCatalogTop.addEventListener('click', () => setActiveMainNav('catalog'));
+}
+if (btnBrandGotoCatalog) {
+  btnBrandGotoCatalog.addEventListener('click', () => setActiveMainNav('catalog'));
+}
+
 function renderStoreSelector() {
+  const isCompactMobile = mobileHeaderMql.matches;
   storeSelector.innerHTML = '';
   for (const store of stores) {
     const opt = document.createElement('option');
     opt.value = store.id;
-    opt.textContent = `${store.name} (/${store.slug})`;
+    opt.textContent = isCompactMobile ? store.name : `${store.name} (/${store.slug})`;
     if (store.id === activeStoreId) opt.selected = true;
     storeSelector.appendChild(opt);
   }
   storeSwitcherWrap.classList.toggle('hidden', stores.length === 0);
 }
+
+mobileHeaderMql.addEventListener('change', () => {
+  closeMobileHeaderMenu();
+  renderStoreSelector();
+});
+compactSlugMql.addEventListener('change', updateOriginLabels);
 
 function populateSettingsForm(store) {
   settingsError.classList.add('hidden');
@@ -387,7 +569,7 @@ function selectStore(storeId, { initialNav } = {}) {
 }
 
 function showOnboardingView({ isAdditional = false } = {}) {
-  onboardingError.classList.add('hidden');
+  clearAllCreateFieldErrors();
   formCreateStore.reset();
   createSlugTouched = false;
   createPayments = [...DEFAULT_PAYMENTS];
@@ -410,7 +592,7 @@ function showOnboardingView({ isAdditional = false } = {}) {
   viewDashboard.classList.add('hidden');
   bottomNav.classList.add('hidden');
   viewOnboarding.classList.remove('hidden');
-  createNameInput.focus();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 // Sub-navegación interna dentro de Marca (Identidad Visual vs Datos de la tienda)
@@ -442,22 +624,36 @@ btnCancelNewStore.addEventListener('click', () => {
   }
 });
 
-// Auto-generación del slug mientras se escribe el nombre
+// Auto-generación del slug mientras se escribe el nombre y limpieza de errores inline
 createNameInput.addEventListener('input', () => {
+  clearCreateFieldError(createNameInput, errCreateName);
+  if (onboardingSubmitError) onboardingSubmitError.classList.add('hidden');
   if (!createSlugTouched) {
     createSlugInput.value = normalizeSlugClient(createNameInput.value);
+    clearCreateFieldError(createSlugGroup || createSlugInput, errCreateSlug);
     updateCreateUrlPreview();
   }
 });
 
 createSlugInput.addEventListener('input', () => {
   createSlugTouched = true;
+  clearCreateFieldError(createSlugGroup || createSlugInput, errCreateSlug);
+  if (onboardingSubmitError) onboardingSubmitError.classList.add('hidden');
   updateCreateUrlPreview();
 });
 
 createSlugInput.addEventListener('blur', () => {
   createSlugInput.value = normalizeSlugClient(createSlugInput.value);
   updateCreateUrlPreview();
+});
+
+createWhatsappInput.addEventListener('input', () => {
+  clearCreateFieldError(createWhatsappGroup || createWhatsappInput, errCreateWhatsapp);
+  if (onboardingSubmitError) onboardingSubmitError.classList.add('hidden');
+});
+
+createPaymentInput.addEventListener('input', () => {
+  clearCreateFieldError(createPaymentInput, errCreatePayments);
 });
 
 function addPaymentToList(inputEl, list, renderFn) {
@@ -476,13 +672,15 @@ function addPaymentToList(inputEl, list, renderFn) {
   renderFn();
 }
 
-createPaymentAddBtn.addEventListener('click', () =>
-  addPaymentToList(createPaymentInput, createPayments, renderCreatePayments)
-);
+createPaymentAddBtn.addEventListener('click', () => {
+  addPaymentToList(createPaymentInput, createPayments, renderCreatePayments);
+  if (createPayments.length > 0) clearCreateFieldError(createPaymentInput, errCreatePayments);
+});
 createPaymentInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     addPaymentToList(createPaymentInput, createPayments, renderCreatePayments);
+    if (createPayments.length > 0) clearCreateFieldError(createPaymentInput, errCreatePayments);
   }
 });
 
@@ -496,27 +694,76 @@ editPaymentInput.addEventListener('keydown', (e) => {
   }
 });
 
-// Crear tienda (POST /api/stores)
+// Crear tienda (POST /api/stores) con validación cliente visible antes de cambiar el botón
 formCreateStore.addEventListener('submit', async (e) => {
   e.preventDefault();
-  onboardingError.classList.add('hidden');
+  clearAllCreateFieldErrors();
+
+  const name = createNameInput.value.trim();
+  const slug = normalizeSlugClient(createSlugInput.value || name);
+  const cleanWhatsapp = normalizeColombianWhatsappClient(createWhatsappInput.value);
+
+  let firstInvalidFocus = null;
+
+  if (name.length < 2 || name.length > 80) {
+    setCreateFieldError(
+      createNameInput,
+      errCreateName,
+      'Ingresa el nombre de tu tienda (mínimo 2 caracteres).'
+    );
+    firstInvalidFocus = firstInvalidFocus || createNameInput;
+  }
+
+  if (slug.length < 3 || slug.length > 48) {
+    setCreateFieldError(
+      createSlugGroup || createSlugInput,
+      errCreateSlug,
+      'Ingresa un enlace válido de al menos 3 caracteres (solo letras, números y guiones).'
+    );
+    firstInvalidFocus = firstInvalidFocus || createSlugInput;
+  }
+
+  if (!/^3\d{9}$/.test(cleanWhatsapp)) {
+    setCreateFieldError(
+      createWhatsappGroup || createWhatsappInput,
+      errCreateWhatsapp,
+      cleanWhatsapp.length === 0
+        ? 'Ingresa tu número de WhatsApp para recibir pedidos.'
+        : 'Ingresa un celular válido de Colombia (10 dígitos, ej. 3001234567).'
+    );
+    firstInvalidFocus = firstInvalidFocus || createWhatsappInput;
+  }
+
+  if (createPayments.length === 0) {
+    setCreateFieldError(
+      createPaymentInput,
+      errCreatePayments,
+      'Agrega al menos un medio de pago aceptado.'
+    );
+    firstInvalidFocus = firstInvalidFocus || createPaymentInput;
+  }
+
+  if (firstInvalidFocus) {
+    firstInvalidFocus.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    firstInvalidFocus.focus({ preventScroll: true });
+    return;
+  }
+
+  // Sincronizar valores limpios en los inputs antes de enviar
+  createSlugInput.value = slug;
+  createWhatsappInput.value = cleanWhatsapp;
+  updateCreateUrlPreview();
 
   const payload = {
-    name: createNameInput.value.trim(),
-    slug: normalizeSlugClient(createSlugInput.value || createNameInput.value),
-    whatsapp_number: createWhatsappInput.value.trim(),
+    name,
+    slug,
+    whatsapp_number: cleanWhatsapp,
     banner_text: createBannerInput.value.trim(),
     payment_methods: createPayments,
   };
 
-  if (payload.payment_methods.length === 0) {
-    onboardingError.textContent = 'Agrega al menos un medio de pago.';
-    onboardingError.classList.remove('hidden');
-    return;
-  }
-
   btnSubmitCreateStore.disabled = true;
-  const prevLabel = btnSubmitCreateStore.textContent;
+  const prevHtml = btnSubmitCreateStore.innerHTML;
   btnSubmitCreateStore.textContent = 'Creando tienda...';
 
   try {
@@ -529,8 +776,24 @@ formCreateStore.addEventListener('submit', async (e) => {
     const data = await res.json();
 
     if (!res.ok) {
-      onboardingError.textContent = data.error || 'No se pudo crear la tienda.';
-      onboardingError.classList.remove('hidden');
+      const serverMsg = data.error || 'No se pudo crear la tienda.';
+      if (onboardingSubmitError) {
+        onboardingSubmitError.textContent = serverMsg;
+        onboardingSubmitError.classList.remove('hidden');
+        onboardingSubmitError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        onboardingError.textContent = serverMsg;
+        onboardingError.classList.remove('hidden');
+      }
+      if (/enlace|slug|ocupado|reservad/i.test(serverMsg)) {
+        setCreateFieldError(createSlugGroup || createSlugInput, errCreateSlug, serverMsg);
+      } else if (/whatsapp|celular|teléfono/i.test(serverMsg)) {
+        setCreateFieldError(
+          createWhatsappGroup || createWhatsappInput,
+          errCreateWhatsapp,
+          serverMsg
+        );
+      }
       return;
     }
 
@@ -544,11 +807,17 @@ formCreateStore.addEventListener('submit', async (e) => {
     );
     showToast('¡Tienda creada! Personaliza tu marca o agrega productos en Catálogo.', 'success');
   } catch {
-    onboardingError.textContent = 'Error de conexión al crear la tienda.';
-    onboardingError.classList.remove('hidden');
+    const netMsg = 'Error de conexión al crear la tienda. Revisa tu internet e intenta de nuevo.';
+    if (onboardingSubmitError) {
+      onboardingSubmitError.textContent = netMsg;
+      onboardingSubmitError.classList.remove('hidden');
+    } else {
+      onboardingError.textContent = netMsg;
+      onboardingError.classList.remove('hidden');
+    }
   } finally {
     btnSubmitCreateStore.disabled = false;
-    btnSubmitCreateStore.textContent = prevLabel;
+    btnSubmitCreateStore.innerHTML = prevHtml;
   }
 });
 
@@ -859,15 +1128,22 @@ if (formAccountPassword) {
   });
 }
 
-// Cerrar sesión
-btnLogout.addEventListener('click', async () => {
+// Cerrar sesión (escritorio y menú móvil)
+async function handleLogout() {
+  closeMobileHeaderMenu();
   btnLogout.disabled = true;
+  if (mobileBtnLogout) mobileBtnLogout.disabled = true;
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
   } finally {
     window.location.replace('/login');
   }
-});
+}
+
+btnLogout.addEventListener('click', handleLogout);
+if (mobileBtnLogout) {
+  mobileBtnLogout.addEventListener('click', handleLogout);
+}
 
 // Inicialización principal
 async function bootstrap() {
@@ -894,10 +1170,15 @@ async function bootstrap() {
 
     const { user } = await meRes.json();
     userEmailBadge.textContent = user.email;
+    if (mobileMenuEmail) {
+      mobileMenuEmail.textContent = user.email;
+      mobileMenuEmail.classList.remove('hidden');
+    }
     currentUserHasPassword = Boolean(user.has_password);
     syncAccountPasswordUI();
     if (user.role === 'super_admin') {
       btnSuperadmin.classList.remove('hidden');
+      if (mobileBtnSuperadmin) mobileBtnSuperadmin.classList.remove('hidden');
     }
 
     const storesRes = await fetch('/api/stores', { credentials: 'same-origin' });
