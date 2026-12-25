@@ -8,7 +8,7 @@
       name="description"
       content="Crea tu catálogo web profesional pensado para celular, con tu identidad visual y pedidos organizados por WhatsApp. Sin comisiones."
     />
-    <meta name="theme-color" content="#1F4D36" />
+    <meta name="theme-color" content="#143A2F" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tiendita.nikofreelance.app/" />
     <meta property="og:locale" content="es_CO" />
@@ -17,22 +17,47 @@
       property="og:description"
       content="Sube tu logo, personaliza tu marca y recibe pedidos organizados por WhatsApp en pesos colombianos sin comisiones."
     />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <meta property="og:image" content="https://tiendita.nikofreelance.app/assets/social/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tiendita — Tu catálogo web y pedidos por WhatsApp en minutos" />
+    <meta
+      name="twitter:description"
+      content="Sube tu logo, personaliza tu marca y recibe pedidos organizados por WhatsApp en pesos colombianos sin comisiones."
+    />
+    <meta name="twitter:image" content="https://tiendita.nikofreelance.app/assets/social/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <link rel="icon" href="/assets/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bitter:wght@900&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/landing.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" defer></script>
   </head>
   <body>
     <header class="landing-header">
       <div class="container landing-header__inner">
-        <a href="/" class="brand-mark" aria-label="Tiendita inicio">
-          <span class="brand-mark__badge">T</span>
-          <span>Tiendita</span>
+        <a href="/" class="brand-logo brand-logo--responsive" aria-label="Tiendita inicio">
+          <img
+            src="/assets/brand/logo-horizontal-green.svg"
+            alt="Tiendita"
+            class="brand-logo__full"
+            width="137"
+            height="28"
+          />
+          <img
+            src="/assets/brand/isotipo-ti-green.svg"
+            alt="Tiendita"
+            class="brand-logo__iso"
+            width="29"
+            height="30"
+          />
         </a>
         <nav class="landing-nav" aria-label="Navegación principal">
           <a href="/login" class="btn btn--ghost btn--sm">Ingresar</a>
@@ -45,6 +70,14 @@
       <section class="hero">
         <div class="container hero__grid">
           <div>
+            <div id="hero-brand-intro" class="td-brand-intro hero__brand-intro" aria-label="Tiendita te acompaña">
+              <img
+                src="/assets/brand/logo-horizontal-green.svg"
+                alt="Tiendita"
+                width="220"
+                height="45"
+              />
+            </div>
             <span class="eyebrow">Hecho para emprendedores en Colombia</span>
             <h1 class="hero__title">
               Tu catálogo propio, listo para vender por WhatsApp hoy mismo.
@@ -109,7 +142,9 @@
 
           <div class="features__grid">
             <article class="feature-card">
-              <div class="feature-card__icon" aria-hidden="true">🎨</div>
+              <div class="feature-card__icon" aria-hidden="true">
+                <span class="td-icon" data-td-icon="brand" data-td-icon-size="24"></span>
+              </div>
               <h3>Identidad visual automática</h3>
               <p>
                 Sube tu logo y Tiendita limpia el fondo, comprime a WebP y extrae tus colores de
@@ -118,22 +153,68 @@
             </article>
 
             <article class="feature-card">
-              <div class="feature-card__icon" aria-hidden="true">💬</div>
-              <h3>Pedidos claros en WhatsApp</h3>
+              <div class="feature-card__icon" aria-hidden="true">
+                <span class="td-icon" data-td-icon="catalog" data-td-icon-size="24"></span>
+              </div>
+              <h3>Catálogo y combos armables</h3>
               <p>
-                Cada pedido llega a tu WhatsApp con código consecutivo (#TD-001), productos y total
-                en pesos colombianos.
+                Organiza secciones, actualiza tu stock en 1 toque y ofrece kits armables con
+                descuento porcentual y cálculo de inventario real.
               </p>
             </article>
 
             <article class="feature-card">
-              <div class="feature-card__icon" aria-hidden="true">🔒</div>
-              <h3>Privacidad y control total</h3>
+              <div class="feature-card__icon" aria-hidden="true">
+                <span class="td-icon" data-td-icon="orders" data-td-icon-size="24"></span>
+              </div>
+              <h3>Pedidos claros en WhatsApp</h3>
               <p>
-                No guardamos teléfonos ni direcciones de tus compradores: la entrega se coordina
-                directo contigo en WhatsApp.
+                Cada pedido llega a tu WhatsApp con código consecutivo (#TD-001), productos y total
+                en COP, sin guardar teléfonos ni direcciones.
               </p>
             </article>
+
+            <article class="feature-card">
+              <div class="feature-card__icon" aria-hidden="true">
+                <span class="td-icon" data-td-icon="graphics" data-td-icon-size="24"></span>
+              </div>
+              <h3>Gráficos 1080×1920 al instante</h3>
+              <p>
+                Genera piezas listas para Estados de WhatsApp e Historias de Instagram usando tu
+                inventario en vivo y textos creados con IA.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-card__icon" aria-hidden="true">
+                <span class="td-icon" data-td-icon="share-link" data-td-icon-size="24"></span>
+              </div>
+              <h3>Un enlace limpio para compartir</h3>
+              <p>
+                Comparte tu dirección propia en Instagram, WhatsApp o tarjetas digitales y lleva a
+                tus clientes directo a comprar desde el celular.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="brand-band" aria-label="Comienza con Tiendita">
+        <div class="container">
+          <div class="brand-band__panel">
+            <img
+              src="/assets/brand/logo-horizontal-ivory.svg"
+              alt="Tiendita"
+              class="brand-band__logo"
+              width="176"
+              height="36"
+            />
+            <h2 class="brand-band__title">Tu emprendimiento merece una vitrina a su altura</h2>
+            <p class="brand-band__lead">
+              Empieza gratis en minutos, organiza tus pedidos sin comisiones y controla tu stock
+              desde el teléfono.
+            </p>
+            <a href="/login" class="btn btn--ivory">Crear mi Tiendita gratis</a>
           </div>
         </div>
       </section>
@@ -142,5 +223,7 @@
     <footer class="site-footer">
       Creado con <a href="https://tiendita.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" target="_blank" rel="noopener noreferrer">Nikofreelance</a>
     </footer>
+
+    <script type="module" src="/js/landing.js"></script>
   </body>
 </html>

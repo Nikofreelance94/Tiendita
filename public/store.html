@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Catálogo — Tiendita</title>
     <meta name="description" content="Explora el catálogo disponible y haz tu pedido directo por WhatsApp." />
-    <meta name="theme-color" content="#4A2C5A" />
+    <meta name="theme-color" content="#143A2F" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tiendita.nikofreelance.app/" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Catálogo — Tiendita" />
     <meta property="og:description" content="Pide fácil y rápido directo por WhatsApp." />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <link rel="icon" href="/assets/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,6 +22,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/store.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" defer></script>
   </head>
   <body>
     <!-- Banner informativo opcional -->
@@ -45,7 +49,9 @@
       <div class="store-container">
         <!-- Estado: Cargando -->
         <section id="view-loading" class="state-card">
-          <span class="state-card__emoji" aria-hidden="true">🛍️</span>
+          <div id="store-loading-anim" class="store-loader-anim" aria-hidden="true">
+            <img src="/assets/brand/isotipo-ti-green.svg" alt="" width="56" height="56" />
+          </div>
           <h2>Cargando catálogo...</h2>
           <p>Estamos preparando los productos disponibles de esta tienda.</p>
         </section>
@@ -159,6 +165,7 @@
 
         <form id="checkout-form" class="sheet-body" novalidate>
           <div id="checkout-error" class="alert-box hidden" role="alert"></div>
+          <div id="checkout-success-anim" class="checkout-success-anim hidden" aria-hidden="true"></div>
           <div id="checkout-success" class="alert-box alert-box--ok hidden" role="status"></div>
 
           <div id="checkout-items-list" class="cart-summary-list"></div>

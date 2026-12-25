@@ -1,5 +1,12 @@
 // Tiendita — Lógica de autenticación (Enlace Mágico + Correo y Contraseña)
 
+import { mountBrandIntro, showSuccessFeedback } from './lottiePlayer.js';
+
+const loginBrandIntroEl = document.getElementById('login-brand-intro');
+if (loginBrandIntroEl) {
+  mountBrandIntro(loginBrandIntroEl, '/assets/brand/logo-stacked-green.svg');
+}
+
 const feedbackEl = document.getElementById('auth-feedback');
 const tabMagic = document.getElementById('tab-magic');
 const tabPassword = document.getElementById('tab-password');
@@ -117,10 +124,10 @@ panelMagic.addEventListener('submit', async (event) => {
       return;
     }
 
-    showFeedback(
-      data.message || 'Te enviamos un enlace mágico. Revisa tu bandeja de entrada.',
-      'success'
-    );
+    const successMsg =
+      data.message || 'Te enviamos un enlace mágico. Revisa tu bandeja de entrada o carpeta de spam.';
+    showFeedback(successMsg, 'success');
+    showSuccessFeedback('¡Revisa tu correo!', successMsg, 3200);
   } catch {
     showFeedback('Error de conexión con el servidor. Intenta de nuevo.', 'error');
   } finally {

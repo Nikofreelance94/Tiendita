@@ -1,4 +1,9 @@
 import { formatCOP } from './adminCatalog.js';
+import {
+  hideGlobalLoader,
+  showGlobalLoader,
+  showSuccessFeedback,
+} from './lottiePlayer.js';
 
 function formatBogotaYMD(date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -503,6 +508,11 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
         return;
       }
 
+      showSuccessFeedback(
+        `Pedido ${order.order_code} confirmado`,
+        'El inventario se descontó automáticamente en Neon.',
+        2400
+      );
       showToast(`Pedido ${order.order_code} confirmado e inventario descontado.`, 'success');
       await reloadOrders();
       if (typeof onInventoryChanged === 'function') {
@@ -566,6 +576,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
     }
 
     ordersListEl.innerHTML = '<div class="empty-state">Cargando pedidos...</div>';
+    showGlobalLoader('Cargando pedidos...');
 
     try {
       const res = await fetch(`/api/orders?${params.toString()}`, {
@@ -580,6 +591,8 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
       renderOrders(data.orders || []);
     } catch (err) {
       ordersListEl.innerHTML = `<div class="alert alert--error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      hideGlobalLoader();
     }
   }
 

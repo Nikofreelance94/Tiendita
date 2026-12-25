@@ -5,29 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Panel de Administración — Tiendita</title>
     <meta name="description" content="Gestiona productos, combos armables, pedidos, gráficos 1080x1920 e identidad visual de tu Tiendita." />
-    <meta name="theme-color" content="#1F4D36" />
+    <meta name="theme-color" content="#143A2F" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tiendita.nikofreelance.app/admin" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Panel de Administración — Tiendita" />
     <meta property="og:description" content="Administra tu catálogo, inventario y pedidos por WhatsApp desde cualquier dispositivo." />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <link rel="icon" href="/assets/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bitter:wght@900&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/admin.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" defer></script>
   </head>
   <body>
     <header class="admin-header">
       <div class="container admin-header__inner">
         <div class="admin-header__left">
-          <a href="/admin" class="brand-mark">
-            <span class="brand-mark__badge">T</span>
-            <span>Tiendita</span>
+          <a href="/admin" class="brand-logo brand-logo--responsive" aria-label="Tiendita — Panel de administración">
+            <img
+              src="/assets/brand/logo-horizontal-green.svg"
+              alt="Tiendita"
+              class="brand-logo__full"
+              width="137"
+              height="28"
+            />
+            <img
+              src="/assets/brand/isotipo-ti-green.svg"
+              alt="Tiendita"
+              class="brand-logo__iso"
+              width="29"
+              height="30"
+            />
           </a>
 
           <div id="store-switcher-wrap" class="store-switcher hidden">
@@ -39,7 +56,7 @@
               class="btn btn--secondary btn--sm copy-link-btn hidden"
               aria-label="Copiar enlace público de tu tienda"
             >
-              <span aria-hidden="true">🔗</span>
+              <span class="td-icon" data-td-icon="share-link" data-td-icon-size="18" aria-hidden="true"></span>
               <span class="copy-link-label">Copiar link</span>
             </button>
             <button type="button" id="btn-new-store" class="btn btn--secondary btn--sm">
@@ -960,7 +977,8 @@
                     ⬇ Descargar PNG
                   </button>
                   <button type="button" id="btn-gfx-share" class="btn btn--primary btn--full">
-                    📤 Compartir directo
+                    <span class="td-icon" data-td-icon="share-link" data-td-icon-size="18" aria-hidden="true"></span>
+                    <span>Compartir directo</span>
                   </button>
                 </div>
                 <p class="field__hint" style="text-align: center; margin-top: 8px;">
@@ -1013,19 +1031,19 @@
       <div class="bottom-nav__inner">
         <button type="button" class="bottom-nav__btn" data-nav="orders">
           <span id="nav-pending-badge" class="nav-badge hidden">0</span>
-          <span class="bottom-nav__icon" aria-hidden="true">🧾</span>
+          <span class="bottom-nav__icon td-icon" data-td-icon="orders" data-td-icon-size="22" aria-hidden="true"></span>
           <span>Pedidos</span>
         </button>
         <button type="button" class="bottom-nav__btn is-active" data-nav="catalog">
-          <span class="bottom-nav__icon" aria-hidden="true">📦</span>
+          <span class="bottom-nav__icon td-icon" data-td-icon="catalog" data-td-icon-size="22" aria-hidden="true"></span>
           <span>Catálogo</span>
         </button>
         <button type="button" class="bottom-nav__btn" data-nav="brand">
-          <span class="bottom-nav__icon" aria-hidden="true">🎨</span>
+          <span class="bottom-nav__icon td-icon" data-td-icon="brand" data-td-icon-size="22" aria-hidden="true"></span>
           <span>Marca</span>
         </button>
         <button type="button" class="bottom-nav__btn" data-nav="graphics">
-          <span class="bottom-nav__icon" aria-hidden="true">🖼️</span>
+          <span class="bottom-nav__icon td-icon" data-td-icon="graphics" data-td-icon-size="22" aria-hidden="true"></span>
           <span>Gráficos</span>
         </button>
       </div>

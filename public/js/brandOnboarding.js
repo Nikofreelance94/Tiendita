@@ -3,6 +3,7 @@ import {
   loadImageFile,
   processLogoSource,
 } from './imageProcessor.js';
+import { hideGlobalLoader, showGlobalLoader } from './lottiePlayer.js';
 
 export const ARCHETYPES = {
   artesanal: {
@@ -456,6 +457,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
       btnAiBrandRun.disabled = true;
       const orig = btnAiBrandRun.textContent;
       btnAiBrandRun.textContent = 'Consultando a Gemini...';
+      showGlobalLoader('Optimizando identidad con Gemini IA...');
 
       try {
         const res = await fetch('/api/ai/brand-assistant', {
@@ -507,6 +509,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
         aiBrandErrorEl.textContent = 'Error de conexión con el asistente de IA.';
         aiBrandErrorEl.classList.remove('hidden');
       } finally {
+        hideGlobalLoader();
         btnAiBrandRun.disabled = false;
         btnAiBrandRun.textContent = orig;
       }

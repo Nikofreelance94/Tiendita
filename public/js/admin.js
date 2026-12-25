@@ -2,6 +2,12 @@ import { createBrandStudio } from './brandOnboarding.js';
 import { createCatalogManager } from './adminCatalog.js';
 import { createOrdersManager } from './adminOrders.js';
 import { createGraphicsStudio } from './adminGraphics.js';
+import { hydrateIcons } from './iconLoader.js';
+import {
+  hideGlobalLoader,
+  showGlobalLoader,
+  showSuccessFeedback,
+} from './lottiePlayer.js';
 
 const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
 const PUBLIC_HOST = 'tiendita.nikofreelance.app';
@@ -528,8 +534,14 @@ formCreateStore.addEventListener('submit', async (e) => {
       return;
     }
 
+    const isFirstStore = stores.length === 0;
     stores.push(data.store);
     selectStore(data.store.id, { initialNav: 'brand' });
+    showSuccessFeedback(
+      isFirstStore ? '¡Tu primera Tiendita está lista!' : '¡Nueva tienda creada!',
+      'Ahora personaliza tu marca o empieza a cargar productos en Catálogo.',
+      2600
+    );
     showToast('¡Tienda creada! Personaliza tu marca o agrega productos en Catálogo.', 'success');
   } catch {
     onboardingError.textContent = 'Error de conexión al crear la tienda.';
@@ -859,6 +871,7 @@ btnLogout.addEventListener('click', async () => {
 
 // Inicialización principal
 async function bootstrap() {
+  hydrateIcons(document);
   updateOriginLabels();
   renderCreatePayments();
 
@@ -871,6 +884,7 @@ async function bootstrap() {
     // Mantener default 'catalog'
   }
 
+  showGlobalLoader('Cargando tu espacio de trabajo...');
   try {
     const meRes = await fetch('/api/auth/me', { credentials: 'same-origin' });
     if (!meRes.ok) {
@@ -909,6 +923,8 @@ async function bootstrap() {
     selectStore(initial.id);
   } catch (err) {
     viewLoading.innerHTML = `<div class="alert alert--error">${err.message || 'Error al iniciar el panel.'}</div>`;
+  } finally {
+    hideGlobalLoader();
   }
 }
 

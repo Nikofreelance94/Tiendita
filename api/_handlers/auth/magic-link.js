@@ -105,22 +105,32 @@ export default async function handler(req, res) {
       to: email,
       subject: 'Tu enlace mágico para entrar a Tiendita',
       html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 24px; color: #1c1917; background: #faf8f5; border-radius: 16px;">
-          <h1 style="font-size: 22px; margin: 0 0 12px; color: #1f4d36;">Tu enlace mágico de Tiendita</h1>
-          <p style="font-size: 15px; line-height: 1.6; margin: 0 0 24px; color: #44403c;">
-            Haz clic en el siguiente botón para ingresar de forma segura a tu panel de administración. Este enlace expira en <strong>15 minutos</strong> y solo puede usarse una vez.
-          </p>
-          <a href="${verifyUrl}" style="display: inline-block; background: #1f4d36; color: #ffffff; text-decoration: none; font-weight: 600; padding: 14px 26px; border-radius: 12px; font-size: 15px;">
-            Entrar a mi Tiendita
-          </a>
-          <p style="font-size: 12px; line-height: 1.5; margin: 24px 0 0; color: #78716c; word-break: break-all;">
-            Si el botón no funciona, copia y pega este enlace en tu navegador:<br />
-            <a href="${verifyUrl}" style="color: #1f4d36;">${verifyUrl}</a>
-          </p>
-          <hr style="border: none; border-top: 1px solid #e7e5e4; margin: 24px 0 16px;" />
-          <p style="font-size: 12px; color: #a8a29e; margin: 0;">
-            Creado con <a href="https://tiendita.nikofreelance.app/" style="color: #78716c;">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" style="color: #78716c;">Nikofreelance</a>
-          </p>
+        <div style="margin:0;padding:32px 16px;background-color:#F7F5F0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#181D1B;">
+          <div style="max-width:520px;margin:0 auto;padding:36px 28px;background-color:#FFFFFF;border:1px solid rgba(24,29,27,0.12);border-radius:20px;">
+            <img src="https://tiendita.nikofreelance.app/assets/brand/logo-email-green.png" alt="Tiendita" width="160" style="display:block;margin:0 auto 20px;">
+            <h1 style="font-family:'Bitter',Georgia,serif;font-size:22px;font-weight:900;line-height:1.25;margin:0 0 12px;color:#143A2F;text-align:center;">
+              Tu enlace mágico está listo
+            </h1>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 24px;color:#181D1B;text-align:center;">
+              Qué alegría tenerte por aquí. Toca el botón de abajo para entrar de forma segura a tu panel de administración. Este enlace es personal, de un solo uso y expira en <strong>15 minutos</strong>.
+            </p>
+            <div style="text-align:center;margin:0 0 24px;">
+              <a href="${verifyUrl}" style="display:inline-block;background-color:#143A2F;color:#F7F5F0;text-decoration:none;font-weight:600;padding:14px 28px;border-radius:12px;font-size:15px;">
+                Entrar a mi Tiendita
+              </a>
+            </div>
+            <p style="font-size:12px;line-height:1.55;margin:0 0 20px;color:#4D695F;word-break:break-all;text-align:center;">
+              Si el botón no abre, copia y pega este enlace en tu navegador:<br />
+              <a href="${verifyUrl}" style="color:#143A2F;">${verifyUrl}</a>
+            </p>
+            <hr style="border:none;border-top:1px solid rgba(24,29,27,0.12);margin:24px 0 16px;" />
+            <p style="font-size:13px;font-weight:600;color:#143A2F;margin:0 0 6px;text-align:center;">
+              Tiendita · te acompaña
+            </p>
+            <p style="font-size:11px;color:#66706C;margin:0;text-align:center;">
+              Creado con <a href="https://tiendita.nikofreelance.app/" style="color:#143A2F;text-decoration:underline;">Tiendita</a> · Desarrollado por <a href="https://www.nikofreelance.app/" style="color:#143A2F;text-decoration:underline;">Nikofreelance</a>
+            </p>
+          </div>
         </div>
       `,
     });

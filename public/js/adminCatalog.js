@@ -1,4 +1,5 @@
 import { processProductImage } from './imageProcessor.js';
+import { hideGlobalLoader, showGlobalLoader } from './lottiePlayer.js';
 
 const copFormatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
@@ -1319,6 +1320,7 @@ export function createCatalogManager({ showToast }) {
     combosListEl.innerHTML =
       '<div class="empty-state" style="grid-column: 1 / -1;">Cargando combos...</div>';
 
+    showGlobalLoader('Cargando catálogo...');
     try {
       const [secRes, prodRes, comboRes] = await Promise.all([
         fetch(`/api/catalog/sections?${qs}`, { credentials: 'same-origin' }),
@@ -1346,6 +1348,8 @@ export function createCatalogManager({ showToast }) {
       renderCombos();
     } catch (err) {
       showToast(err.message || 'No se pudo cargar el catálogo.', 'error');
+    } finally {
+      hideGlobalLoader();
     }
   }
 

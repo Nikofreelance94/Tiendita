@@ -11,6 +11,7 @@ export const RESERVED_SLUGS = new Set([
   'js',
   'assets',
   'favicon',
+  'manifest',
 ]);
 
 /**

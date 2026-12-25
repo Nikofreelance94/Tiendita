@@ -1,5 +1,6 @@
 import { exportCanvasToPngBlob, renderStoryCanvas } from './canvasEngine.js';
 import { processCanvaBackground } from './imageProcessor.js';
+import { hideGlobalLoader, showGlobalLoader } from './lottiePlayer.js';
 
 const DEFAULT_TITLES = {
   menu: 'Productos',
@@ -158,10 +159,11 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     }
   }
 
-  async function renderNow() {
+  async function renderNow({ showLoader = false, loaderText = 'Renderizando pieza 1080×1920...' } = {}) {
     if (!currentStore || !canvas) return;
     const seq = ++renderSeq;
 
+    if (showLoader) showGlobalLoader(loaderText);
     try {
       await renderStoryCanvas(canvas, {
         store: currentStore,
@@ -183,6 +185,8 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
       if (seq === renderSeq) {
         console.error('[adminGraphics] Render error:', err);
       }
+    } finally {
+      if (showLoader) hideGlobalLoader();
     }
   }
 
@@ -395,6 +399,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
   btnDownload.addEventListener('click', async () => {
     if (!currentStore) return;
     btnDownload.disabled = true;
+    showGlobalLoader('Generando pieza PNG 1080×1920...');
     try {
       await renderNow();
       const blob = await exportCanvasToPngBlob(canvas);
@@ -403,6 +408,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     } catch (err) {
       showToast(err.message || 'No se pudo exportar la imagen.', 'error');
     } finally {
+      hideGlobalLoader();
       btnDownload.disabled = false;
     }
   });
@@ -411,6 +417,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
   btnShare.addEventListener('click', async () => {
     if (!currentStore) return;
     btnShare.disabled = true;
+    showGlobalLoader('Preparando pieza 1080×1920 para compartir...');
     try {
       await renderNow();
       const blob = await exportCanvasToPngBlob(canvas);
@@ -423,6 +430,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         text: `Pide directo en https://tiendita.nikofreelance.app/${currentStore.slug}`,
       };
 
+      hideGlobalLoader();
       if (
         typeof navigator.share === 'function' &&
         typeof navigator.canShare === 'function' &&
@@ -435,6 +443,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         showToast('Tu navegador no soporta compartir archivos directo; descargamos el PNG.', 'success');
       }
     } catch (err) {
+      hideGlobalLoader();
       if (err?.name !== 'AbortError') {
         showToast(err.message || 'No se pudo compartir la imagen.', 'error');
       }
@@ -471,6 +480,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
       btnAiCopyRun.disabled = true;
       const orig = btnAiCopyRun.textContent;
       btnAiCopyRun.textContent = 'Redactando con tu inventario real...';
+      showGlobalLoader('Generando textos con Gemini IA...');
 
       try {
         const res = await fetch('/api/ai/copywriter', {
@@ -538,6 +548,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         aiCopyErrorEl.textContent = 'Error de conexión al generar textos con IA.';
         aiCopyErrorEl.classList.remove('hidden');
       } finally {
+        hideGlobalLoader();
         btnAiCopyRun.disabled = false;
         btnAiCopyRun.textContent = orig;
       }
@@ -564,7 +575,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
 
     populateFeaturedOptions();
     updateCanvaStatusUI();
-    await renderNow();
+    await renderNow({ showLoader: true, loaderText: 'Renderizando pieza 1080×1920...' });
   }
 
   return {

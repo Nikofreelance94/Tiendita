@@ -8,3 +8,5 @@
 - Moneda: Pesos colombianos (COP), formato sin decimales (ej. $20.000).
 - Privacidad: jamás guardar teléfono ni dirección de compradores en BD (eso se acuerda en WhatsApp).
 - Código de pedido: formato #TD-001 consecutivo por tienda.
+- Identidad visual oficial documentada en `BRAND_TIENDITA.md` y centralizada en `public/css/tokens.css` (`#143A2F`, `#F7F5F0`, `#181D1B`, respaldo `#4D695F`, Bitter Black + Inter Regular), con activos en `public/assets/` (`brand/`, `icons/`, `lottie/`, `social/`).
+- Aislamiento visual: `tokens.css` gobierna `index.html`, `login.html`, `admin.html`, `superadmin.html` y el correo de Resend; en `public/store.html` (`/{slug}`) rige 100% el `brand_theme` del emprendedor y Tiendita solo aparece en favicon, loader inicial y footer obligatorio.

@@ -1,0 +1,239 @@
+/* ==========================================================================
+   Tiendita — Design Tokens Oficiales de Marca
+   Extraídos de public/assets/brand/*.svg
+   Gobiernan: index.html, login.html, admin.html, superadmin.html y Resend.
+   AISLAMIENTO: NO cargar en public/store.html (catálogo del emprendedor).
+   ========================================================================== */
+
+:root {
+  /* Paleta oficial de marca */
+  --td-green: #143A2F;          /* Verde profundo 100% — textos, íconos y CTA (WCAG AA) */
+  --td-ivory: #F7F5F0;          /* Blanco marfil — fondo principal editorial */
+  --td-ink: #181D1B;            /* Negro tinta — texto de lectura y contraste WCAG AA */
+  --td-green-75-hex: #4D695F;   /* Respaldo HEX sólido: 75% --td-green + 25% --td-ivory */
+  --td-green-75: #4D695F;       /* Superficies secundarias, divisores, bordes y estados hover */
+  --td-surface: #FFFFFF;        /* Elevación sutil de tarjetas sobre fondo marfil */
+
+  /* Tintes y bordes derivados */
+  --td-border: rgba(24, 29, 27, 0.12);
+  --td-border-strong: rgba(24, 29, 27, 0.22);
+  --td-green-08: rgba(20, 58, 47, 0.08);
+  --td-green-12: rgba(20, 58, 47, 0.12);
+  --td-green-18: rgba(20, 58, 47, 0.18);
+  --td-ivory-88: rgba(247, 245, 240, 0.88);
+  --td-ivory-94: rgba(247, 245, 240, 0.94);
+  --td-ink-muted: #4A5450;
+  --td-ink-subtle: #66706C;
+
+  /* Tipografías oficiales */
+  --td-font-serif: 'Bitter', Georgia, serif;
+  --td-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Sombras suaves con tinte tinta */
+  --td-shadow-sm: 0 1px 2px rgba(24, 29, 27, 0.05);
+  --td-shadow-md: 0 8px 24px rgba(24, 29, 27, 0.07);
+  --td-shadow-lg: 0 18px 42px rgba(24, 29, 27, 0.12);
+}
+
+@supports (color: color-mix(in srgb, #000 50%, #fff)) {
+  :root {
+    --td-green-75: color-mix(in srgb, var(--td-green) 75%, var(--td-ivory));
+  }
+}
+
+/* Cifras alineadas en tablas, precios COP y KPIs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contenedor de íconos SVG inline (currentColor) */
+.td-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  color: inherit;
+}
+
+.td-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Logotipos responsivos en encabezados */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.brand-logo__full {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+
+.brand-logo__iso {
+  height: 30px;
+  width: auto;
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .brand-logo--responsive .brand-logo__full {
+    display: none;
+  }
+  .brand-logo--responsive .brand-logo__iso {
+    display: block;
+  }
+}
+
+/* ==========================================================================
+   Componentes Lottie Globales (lottiePlayer.js)
+   ========================================================================== */
+
+.td-brand-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 76px;
+}
+
+.td-brand-intro svg,
+.td-brand-intro img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Overlay global de carga (tiendita-loader.json · 64x64) */
+.td-global-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--td-ivory-88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+
+.td-global-loader.is-hidden {
+  display: none;
+}
+
+.td-global-loader__anim {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.td-global-loader__anim img,
+.td-global-loader__anim svg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.td-global-loader__text {
+  margin: 0;
+  font-family: var(--td-font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--td-ink);
+  text-align: center;
+  max-width: 300px;
+}
+
+/* Modal / Toast de éxito (tiendita-success.json · 110x110) */
+.td-success-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 29, 27, 0.36);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.td-success-backdrop.is-hidden {
+  display: none;
+}
+
+.td-success-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--td-surface);
+  border: 1px solid var(--td-border);
+  border-radius: 22px;
+  padding: 28px 24px 24px;
+  box-shadow: var(--td-shadow-lg);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: tdSuccessPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.td-success-card__anim {
+  width: 110px;
+  height: 110px;
+  display: grid;
+  place-items: center;
+}
+
+.td-success-card__anim img,
+.td-success-card__anim svg {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+}
+
+.td-success-card__title {
+  margin: 0;
+  font-family: var(--td-font-serif);
+  font-weight: 900;
+  font-size: 1.32rem;
+  line-height: 1.2;
+  color: var(--td-green);
+}
+
+.td-success-card__subtitle {
+  margin: 0;
+  font-family: var(--td-font-sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--td-ink-muted);
+}
+
+@keyframes tdSuccessPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td-success-card {
+    animation: none;
+  }
+}

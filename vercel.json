@@ -1,6 +1,30 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
+  "headers": [
+    {
+      "source": "/manifest.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/orders",
@@ -23,7 +47,7 @@
       "destination": "/superadmin.html"
     },
     {
-      "source": "/:slug((?!api$|css$|js$|assets$|login$|admin$|superadmin$)[a-zA-Z0-9-]+)",
+      "source": "/:slug((?!api$|css$|js$|assets$|manifest$|favicon$|login$|admin$|superadmin$)[a-zA-Z0-9-]+)",
       "destination": "/store.html"
     }
   ]

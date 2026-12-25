@@ -1,5 +1,7 @@
 // Tiendita — Tienda Pública Dinámica (/{slug}) y Checkout Seguro hacia WhatsApp
 
+import { mountInlineLottie } from './lottiePlayer.js';
+
 const ARCHETYPES = {
   artesanal:
     'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap',
@@ -84,6 +86,7 @@ const sectionTabsBar = document.getElementById('section-tabs-bar');
 const sectionTabsScroll = document.getElementById('section-tabs-scroll');
 
 const viewLoading = document.getElementById('view-loading');
+const storeLoadingAnimEl = document.getElementById('store-loading-anim');
 const viewNotFound = document.getElementById('view-not-found');
 const notFoundMsg = document.getElementById('not-found-msg');
 const viewSoldOutAll = document.getElementById('view-sold-out-all');
@@ -114,6 +117,7 @@ const checkoutSheet = document.getElementById('checkout-sheet');
 const btnCloseCheckout = document.getElementById('btn-close-checkout');
 const checkoutForm = document.getElementById('checkout-form');
 const checkoutError = document.getElementById('checkout-error');
+const checkoutSuccessAnimEl = document.getElementById('checkout-success-anim');
 const checkoutSuccess = document.getElementById('checkout-success');
 const checkoutItemsList = document.getElementById('checkout-items-list');
 const checkoutNameInput = document.getElementById('checkout-name');
@@ -1112,6 +1116,10 @@ function openCheckout() {
   if (cart.length === 0) return;
   checkoutError.classList.add('hidden');
   checkoutSuccess.classList.add('hidden');
+  if (checkoutSuccessAnimEl) {
+    checkoutSuccessAnimEl.classList.add('hidden');
+    checkoutSuccessAnimEl.innerHTML = '';
+  }
   btnFallbackWhatsapp.classList.add('hidden');
   renderCheckoutItems();
   renderCheckoutPaymentChips();
@@ -1148,6 +1156,10 @@ checkoutForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   checkoutError.classList.add('hidden');
   checkoutSuccess.classList.add('hidden');
+  if (checkoutSuccessAnimEl) {
+    checkoutSuccessAnimEl.classList.add('hidden');
+    checkoutSuccessAnimEl.innerHTML = '';
+  }
   btnFallbackWhatsapp.classList.add('hidden');
 
   if (Date.now() < cooldownUntil) return;
@@ -1245,9 +1257,20 @@ checkoutForm.addEventListener('submit', async (e) => {
     checkoutSuccess.textContent = `¡Pedido ${data.order_code} creado por ${formatCOP(data.total_cop)}! Abriendo WhatsApp...`;
     checkoutSuccess.classList.remove('hidden');
 
+    if (checkoutSuccessAnimEl) {
+      checkoutSuccessAnimEl.classList.remove('hidden');
+      mountInlineLottie(checkoutSuccessAnimEl, {
+        path: '/assets/lottie/tiendita-success.json',
+        loop: false,
+        autoplay: true,
+        size: 88,
+      });
+    }
+
     if (data.whatsapp_url) {
       btnFallbackWhatsapp.href = data.whatsapp_url;
       btnFallbackWhatsapp.classList.remove('hidden');
+      // Redirección directa sin popups para no bloquear la apertura de WhatsApp en móviles
       window.location.href = data.whatsapp_url;
     }
   } catch {
@@ -1272,10 +1295,47 @@ document.addEventListener('keydown', (e) => {
 // ========================================================
 // INICIALIZACIÓN: EXTRAER SLUG Y CARGAR TIENDA PÚBLICA
 // ========================================================
+let storeLoaderAnim = null;
+
+function stopStoreLoaderAnim() {
+  if (storeLoaderAnim) {
+    try {
+      storeLoaderAnim.destroy();
+    } catch {
+      // Ignorar
+    }
+    storeLoaderAnim = null;
+  }
+}
+
 async function initStore() {
+  if (storeLoadingAnimEl) {
+    mountInlineLottie(storeLoadingAnimEl, {
+      path: '/assets/lottie/tiendita-loader.json',
+      loop: true,
+      autoplay: true,
+      size: 64,
+      fallbackImgSrc: '/assets/brand/isotipo-ti-green.svg',
+      fallbackAlt: 'Cargando',
+    }).then((anim) => {
+      if (viewLoading.classList.contains('hidden')) {
+        if (anim) {
+          try {
+            anim.destroy();
+          } catch {
+            // Ignorar
+          }
+        }
+      } else {
+        storeLoaderAnim = anim;
+      }
+    });
+  }
+
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || '';
 
   if (!slug) {
+    stopStoreLoaderAnim();
     viewLoading.classList.add('hidden');
     viewNotFound.classList.remove('hidden');
     return;
@@ -1286,6 +1346,7 @@ async function initStore() {
     const data = await res.json();
 
     if (!res.ok || !data.store) {
+      stopStoreLoaderAnim();
       viewLoading.classList.add('hidden');
       notFoundMsg.textContent =
         data.error || 'Esta tienda no existe o se encuentra temporalmente inactiva.';
@@ -1346,6 +1407,7 @@ async function initStore() {
       storePaymentsEl.appendChild(pill);
     }
 
+    stopStoreLoaderAnim();
     viewLoading.classList.add('hidden');
     heroEl.classList.remove('hidden');
 
@@ -1357,6 +1419,7 @@ async function initStore() {
       ensureTurnstileWidget().catch(() => {});
     }
   } catch {
+    stopStoreLoaderAnim();
     viewLoading.classList.add('hidden');
     notFoundMsg.textContent = 'No pudimos cargar el catálogo. Revisa tu conexión e intenta de nuevo.';
     viewNotFound.classList.remove('hidden');

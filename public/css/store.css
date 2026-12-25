@@ -922,3 +922,34 @@ input {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
   max-width: calc(100vw - 32px);
 }
+
+/* Loader inicial de Tiendita antes de aplicar el brand_theme del emprendedor */
+.store-loader-anim {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.store-loader-anim img,
+.store-loader-anim svg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+/* Confirmación Lottie discreta en checkout (no bloquea apertura directa de WhatsApp) */
+.checkout-success-anim {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 6px;
+  display: grid;
+  place-items: center;
+}
+
+.checkout-success-anim img,
+.checkout-success-anim svg {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+}

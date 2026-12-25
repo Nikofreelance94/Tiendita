@@ -1,0 +1,25 @@
+{
+  "name": "Tiendita",
+  "short_name": "Tiendita",
+  "description": "Tu catálogo web profesional y pedidos organizados por WhatsApp en minutos.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#143A2F",
+  "background_color": "#F7F5F0",
+  "icons": [
+    {
+      "src": "/assets/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

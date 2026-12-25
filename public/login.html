@@ -5,28 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ingresar — Tiendita</title>
     <meta name="description" content="Inicia sesión en tu panel de Tiendita para gestionar catálogo, pedidos y marca." />
-    <meta name="theme-color" content="#1F4D36" />
+    <meta name="theme-color" content="#143A2F" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://tiendita.nikofreelance.app/login" />
+    <meta property="og:url" content="https://tiendita.nikofreelance.app/" />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content="Ingresar — Tiendita" />
     <meta property="og:description" content="Administra tu catálogo web y pedidos por WhatsApp desde el celular." />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <meta property="og:image" content="https://tiendita.nikofreelance.app/assets/social/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ingresar — Tiendita" />
+    <meta name="twitter:description" content="Administra tu catálogo web y pedidos por WhatsApp desde el celular." />
+    <meta name="twitter:image" content="https://tiendita.nikofreelance.app/assets/social/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <link rel="icon" href="/assets/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bitter:wght@900&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/landing.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" defer></script>
   </head>
   <body>
     <header class="landing-header">
       <div class="container landing-header__inner">
-        <a href="/" class="brand-mark" aria-label="Volver al inicio de Tiendita">
-          <span class="brand-mark__badge">T</span>
-          <span>Tiendita</span>
+        <a href="/" class="brand-logo brand-logo--responsive" aria-label="Volver al inicio de Tiendita">
+          <img
+            src="/assets/brand/logo-horizontal-green.svg"
+            alt="Tiendita"
+            class="brand-logo__full"
+            width="137"
+            height="28"
+          />
+          <img
+            src="/assets/brand/isotipo-ti-green.svg"
+            alt="Tiendita"
+            class="brand-logo__iso"
+            width="29"
+            height="30"
+          />
         </a>
         <a href="/" class="btn btn--ghost btn--sm">← Volver</a>
       </div>
@@ -35,6 +57,14 @@
     <main class="auth-page">
       <section class="card auth-card" aria-labelledby="login-title">
         <div class="auth-card__head">
+          <div id="login-brand-intro" class="td-brand-intro auth-card__brand" aria-label="Tiendita">
+            <img
+              src="/assets/brand/logo-stacked-green.svg"
+              alt="Tiendita"
+              width="98"
+              height="106"
+            />
+          </div>
           <h1 id="login-title">Ingresa a Tiendita</h1>
           <p>Administra tu catálogo y personaliza tu marca en minutos.</p>
         </div>
