@@ -790,7 +790,10 @@ formCreateStore.addEventListener('submit', async (e) => {
     const data = await res.json();
 
     if (!res.ok) {
-      const serverMsg = data.error || 'No se pudo crear la tienda.';
+      let serverMsg = data.error || 'No se pudo crear la tienda.';
+      if (res.status === 409 || /slug|ocupado/i.test(serverMsg)) {
+        serverMsg = 'Ese enlace ya está en uso, prueba otro.';
+      }
       if (onboardingSubmitError) {
         onboardingSubmitError.textContent = serverMsg;
         onboardingSubmitError.classList.remove('hidden');
@@ -799,7 +802,7 @@ formCreateStore.addEventListener('submit', async (e) => {
         onboardingError.textContent = serverMsg;
         onboardingError.classList.remove('hidden');
       }
-      if (/enlace|slug|ocupado|reservad/i.test(serverMsg)) {
+      if (/enlace|slug|ocupado|reservad|en uso/i.test(serverMsg)) {
         setCreateFieldError(createSlugGroup || createSlugInput, errCreateSlug, serverMsg);
       } else if (/whatsapp|celular|teléfono/i.test(serverMsg)) {
         setCreateFieldError(
@@ -914,7 +917,7 @@ if (btnTestWebhook) {
     btnTestWebhook.disabled = true;
     const orig = btnTestWebhook.textContent;
     btnTestWebhook.textContent = 'Probando...';
-    showWebhookStatus('Enviando prueba { "test": true } a Google Sheets...', 'info');
+    showWebhookStatus('Probando conexión con Google Sheets...', 'info');
     try {
       const res = await fetch('/api/orders/test-webhook', {
         method: 'POST',
@@ -936,7 +939,7 @@ if (btnTestWebhook) {
         showToast(okMsg, 'success');
       }
     } catch {
-      const netMsg = 'Error de red al probar el webhook.';
+      const netMsg = 'Error de conexión al probar Google Sheets.';
       showWebhookStatus(netMsg, 'error');
       showToast(netMsg, 'error');
     } finally {

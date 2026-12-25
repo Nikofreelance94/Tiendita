@@ -216,7 +216,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
       logoRemovedByUser = false;
 
       logoProcessedImg.src = result.dataUrl;
-      logoSizeBadge.textContent = `${Math.max(1, Math.round(result.size / 1024))} KB · WebP`;
+      logoSizeBadge.textContent = 'Logo listo';
       logoWorkspace.classList.remove('hidden');
       bgRemovalControls.classList.remove('hidden');
       btnReextractColors.classList.remove('hidden');
@@ -249,7 +249,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
       showToast('Logo limpio y paleta extraída automáticamente.', 'success');
     } catch (err) {
       if (logoFileNameEl) {
-        logoFileNameEl.textContent = 'PNG, JPG o WebP · Se procesa al instante en tu dispositivo';
+        logoFileNameEl.textContent = 'Foto de tu logo · Se optimiza al instante';
         logoFileNameEl.classList.remove('is-loaded');
       }
       showToast(err.message || 'Error al cargar el archivo.', 'error');
@@ -350,7 +350,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
       let finalLogoUrl = logoRemovedByUser ? null : state.logoUrl;
 
       if (pendingLogoDataUrl) {
-        btnSaveIdentity.textContent = 'Subiendo logo WebP...';
+        btnSaveIdentity.textContent = 'Guardando logo...';
         const previousLogoUrl = currentStore.brand_theme?.logo_url || currentStore.logo_url || '';
 
         const uploadRes = await fetch('/api/upload', {
@@ -367,7 +367,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
         const uploadData = await uploadRes.json();
 
         if (!uploadRes.ok) {
-          throw new Error(uploadData.error || 'No se pudo subir el logo a Vercel Blob.');
+          throw new Error(uploadData.error || 'No se pudo guardar el logo.');
         }
 
         finalLogoUrl = uploadData.url;
@@ -456,8 +456,8 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
 
       btnAiBrandRun.disabled = true;
       const orig = btnAiBrandRun.textContent;
-      btnAiBrandRun.textContent = 'Consultando a Gemini...';
-      showGlobalLoader('Optimizando identidad con Gemini IA...');
+      btnAiBrandRun.textContent = 'Consultando a la IA...';
+      showGlobalLoader('Optimizando tu marca con IA...');
 
       try {
         const res = await fetch('/api/ai/brand-assistant', {
@@ -499,7 +499,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
         }
         const archTag = document.createElement('span');
         archTag.className = 'ai-swatch';
-        archTag.textContent = `Arquetipo: ${ARCHETYPES[data.archetype]?.label || data.archetype}`;
+        archTag.textContent = `Estilo: ${ARCHETYPES[data.archetype]?.label || data.archetype}`;
         aiBrandSwatchesEl.appendChild(archTag);
 
         aiBrandRationaleEl.textContent = data.rationale || '';
@@ -582,7 +582,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
     } else {
       logoWorkspace.classList.add('hidden');
       if (logoFileNameEl) {
-        logoFileNameEl.textContent = 'PNG, JPG o WebP · Se procesa al instante en tu dispositivo';
+        logoFileNameEl.textContent = 'Foto de tu logo · Se optimiza al instante';
         logoFileNameEl.removeAttribute('title');
         logoFileNameEl.classList.remove('is-loaded');
       }

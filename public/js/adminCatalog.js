@@ -54,7 +54,7 @@ async function uploadWebpToBlob({ dataUrl, folder, filename, oldUrl }) {
   });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || 'No se pudo subir la imagen WebP a Vercel Blob.');
+    throw new Error(data.error || 'No se pudo guardar la foto.');
   }
   return data.url;
 }
@@ -717,7 +717,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       prodProcessedDataUrl = processed.dataUrl;
       prodClearedExistingImg = false;
       prodImagePreview.src = processed.dataUrl;
-      prodImageBadge.textContent = `${Math.max(1, Math.round(processed.size / 1024))} KB · ${processed.width}×${processed.height} WebP`;
+      prodImageBadge.textContent = 'Foto lista';
       prodImageWorkspace.classList.remove('hidden');
       prodRemoveBgRow.classList.remove('hidden');
     } catch (err) {
@@ -791,7 +791,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       let finalImageUrl = prodClearedExistingImg ? '' : editingProduct?.image_url || '';
 
       if (prodProcessedDataUrl) {
-        btnSaveProduct.textContent = 'Subiendo foto WebP...';
+        btnSaveProduct.textContent = 'Guardando foto...';
         finalImageUrl = await uploadWebpToBlob({
           dataUrl: prodProcessedDataUrl,
           folder: 'products',
@@ -1249,7 +1249,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       comboProcessedDataUrl = processed.dataUrl;
       comboClearedExistingImg = false;
       comboImagePreview.src = processed.dataUrl;
-      comboImageBadge.textContent = `${Math.max(1, Math.round(processed.size / 1024))} KB · ${processed.width}×${processed.height} WebP`;
+      comboImageBadge.textContent = 'Foto lista';
       comboImageWorkspace.classList.remove('hidden');
       comboRemoveBgRow.classList.remove('hidden');
     } catch (err) {
@@ -1338,7 +1338,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       let finalImageUrl = comboClearedExistingImg ? '' : editingCombo?.image_url || '';
 
       if (comboProcessedDataUrl) {
-        btnSaveCombo.textContent = 'Subiendo foto WebP...';
+        btnSaveCombo.textContent = 'Guardando foto...';
         finalImageUrl = await uploadWebpToBlob({
           dataUrl: comboProcessedDataUrl,
           folder: 'combos',

@@ -86,7 +86,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     const hasLocal = Boolean(localCanvaObjectUrl);
 
     if (hasLocal) {
-      canvaStatusBadge.textContent = 'En memoria · 0 KB en nube';
+      canvaStatusBadge.textContent = 'Fondo listo (temporal)';
       btnSaveCanva.classList.remove('hidden');
       btnClearCanva.classList.remove('hidden');
     } else if (savedUrl) {
@@ -159,7 +159,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     }
   }
 
-  async function renderNow({ showLoader = false, loaderText = 'Renderizando pieza 1080×1920...' } = {}) {
+  async function renderNow({ showLoader = false, loaderText = 'Preparando imagen...' } = {}) {
     if (!currentStore || !canvas) return;
     const seq = ++renderSeq;
 
@@ -229,7 +229,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      showToast('Selecciona una imagen PNG, JPG o WebP.', 'error');
+      showToast('Selecciona una imagen válida para tu fondo.', 'error');
       return;
     }
 
@@ -253,7 +253,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
 
     btnSaveCanva.disabled = true;
     const prevText = btnSaveCanva.textContent;
-    btnSaveCanva.textContent = 'Comprimiendo WebP...';
+    btnSaveCanva.textContent = 'Preparando foto...';
 
     try {
       const compressed = await processCanvaBackground(localCanvaFile);
@@ -298,10 +298,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
 
       updateCanvaStatusUI();
       await renderNow();
-      showToast(
-        `Fondo activo guardado (${Math.max(1, Math.round(compressed.size / 1024))} KB WebP).`,
-        'success'
-      );
+      showToast('Fondo activo guardado.', 'success');
     } catch (err) {
       showToast(err.message || 'Error al guardar el fondo.', 'error');
     } finally {
@@ -399,12 +396,12 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
   btnDownload.addEventListener('click', async () => {
     if (!currentStore) return;
     btnDownload.disabled = true;
-    showGlobalLoader('Generando pieza PNG 1080×1920...');
+    showGlobalLoader('Generando imagen lista para publicar...');
     try {
       await renderNow();
       const blob = await exportCanvasToPngBlob(canvas);
       triggerBlobDownload(blob, getOutputFilename());
-      showToast('Imagen PNG (1080×1920) descargada.', 'success');
+      showToast('Imagen descargada (1080×1920).', 'success');
     } catch (err) {
       showToast(err.message || 'No se pudo exportar la imagen.', 'error');
     } finally {
@@ -417,7 +414,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
   btnShare.addEventListener('click', async () => {
     if (!currentStore) return;
     btnShare.disabled = true;
-    showGlobalLoader('Preparando pieza 1080×1920 para compartir...');
+    showGlobalLoader('Preparando imagen para compartir...');
     try {
       await renderNow();
       const blob = await exportCanvasToPngBlob(canvas);
@@ -440,7 +437,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         showToast('¡Listo para compartir!', 'success');
       } else {
         triggerBlobDownload(blob, filename);
-        showToast('Tu navegador no soporta compartir archivos directo; descargamos el PNG.', 'success');
+        showToast('Descargamos la imagen para que la compartas desde tu galería.', 'success');
       }
     } catch (err) {
       hideGlobalLoader();
@@ -575,7 +572,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
 
     populateFeaturedOptions();
     updateCanvaStatusUI();
-    await renderNow({ showLoader: true, loaderText: 'Renderizando pieza 1080×1920...' });
+    await renderNow({ showLoader: true, loaderText: 'Preparando imagen...' });
   }
 
   return {

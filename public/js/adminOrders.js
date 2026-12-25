@@ -510,7 +510,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
 
       showSuccessFeedback(
         `Pedido ${order.order_code} confirmado`,
-        'El inventario se descontó automáticamente en Neon.',
+        'El inventario se descontó automáticamente.',
         2400
       );
       showToast(`Pedido ${order.order_code} confirmado e inventario descontado.`, 'success');
@@ -661,7 +661,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
         `${currentStore.slug}-detalle-sku-${activeRange.from}_a_${activeRange.to}.csv`,
         rows
       );
-      showToast('CSV Detalle por SKU descargado (UTF-8).', 'success');
+      showToast('Detalle por producto descargado (CSV).', 'success');
     });
   }
 
@@ -722,7 +722,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
         `${currentStore.slug}-resumen-${activeRange.from}_a_${activeRange.to}.csv`,
         rows
       );
-      showToast('CSV Resumen del periodo descargado (UTF-8).', 'success');
+      showToast('Resumen del periodo descargado (CSV).', 'success');
     });
   }
 

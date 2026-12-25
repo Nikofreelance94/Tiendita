@@ -199,7 +199,7 @@
               </div>
 
               <div class="field">
-                <label for="create-slug" class="field__label">Enlace de tu catálogo (slug)</label>
+                <label for="create-slug" class="field__label">Enlace de tu catálogo</label>
                 <div id="create-slug-group" class="input-group input-group--slug">
                   <label for="create-slug" class="input-group__prefix input-group__prefix--slug" id="create-origin-prefix">/</label>
                   <input
@@ -251,7 +251,7 @@
                   name="banner_text"
                   type="text"
                   class="input"
-                  placeholder="Ej. Envíos el mismo día en Medellín · Pedidos hasta las 5:00 p. m."
+                  placeholder="Ej. Envíos el mismo día"
                   maxlength="160"
                 />
                 <p class="field__hint">Aparece en la franja superior de tu catálogo público.</p>
@@ -265,7 +265,7 @@
                     id="create-payment-input"
                     type="text"
                     class="input"
-                    placeholder="Agregar medio (ej. Bancolombia, Bre-B...)"
+                    placeholder="Ej. Bancolombia, Bre-B"
                     maxlength="50"
                     aria-describedby="err-create-payments"
                   />
@@ -361,10 +361,10 @@
               <!-- Exportación CSV en 1 clic (Fase 7) -->
               <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
                 <button type="button" id="btn-export-csv-detail" class="btn btn--secondary btn--sm">
-                  ⬇ CSV Detalle por SKU
+                  ⬇ Descargar detalle por producto (CSV)
                 </button>
                 <button type="button" id="btn-export-csv-summary" class="btn btn--secondary btn--sm">
-                  ⬇ CSV Resumen del periodo
+                  ⬇ Descargar resumen del periodo (CSV)
                 </button>
               </div>
             </article>
@@ -375,7 +375,7 @@
                 <div>
                   <h2 id="orders-inbox-title" class="section-title">Bandeja de pedidos</h2>
                   <p class="section-desc" style="margin-bottom: 0;">
-                    Al confirmar un pedido se descuenta atómicamente el inventario en Neon.
+                    Al confirmar un pedido se descuenta automáticamente el inventario.
                   </p>
                 </div>
               </div>
@@ -500,7 +500,7 @@
                   id="new-section-name"
                   type="text"
                   class="input"
-                  placeholder="Nueva sección (ej. Destacados, Kits de regalo...)"
+                  placeholder="Ej. Destacados, Nuevos"
                   maxlength="50"
                   required
                 />
@@ -543,8 +543,8 @@
                 <article class="card">
                   <h2 class="section-title">1. Logo de tu marca</h2>
                   <p class="section-desc">
-                    Limpiamos el fondo automáticamente desde el navegador, comprimimos a WebP (máx.
-                    150 KB) y extraemos tu paleta de colores.
+                    Limpiamos el fondo automáticamente, optimizamos tu logo y extraemos tus colores
+                    de marca.
                   </p>
 
                   <div class="logo-dropzone" id="logo-dropzone">
@@ -558,7 +558,7 @@
                       Seleccionar archivo
                     </label>
                     <p id="logo-file-name" class="logo-file-name">
-                      PNG, JPG o WebP · Se procesa al instante en tu dispositivo
+                      Foto de tu logo · Se optimiza al instante
                     </p>
                   </div>
 
@@ -569,7 +569,7 @@
 
                     <div class="logo-controls">
                       <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                        <span id="logo-size-badge" class="meta-pill">WebP listo</span>
+                        <span id="logo-size-badge" class="meta-pill">Logo listo</span>
                         <button type="button" id="btn-remove-logo" class="btn btn--ghost btn--sm">
                           Quitar logo
                         </button>
@@ -577,13 +577,13 @@
 
                       <div id="bg-removal-controls" class="stack" style="gap: 10px;">
                         <label class="switch-row">
-                          <span>Quitar fondo automáticamente</span>
+                          <span>Quitar fondo blanco automáticamente</span>
                           <input type="checkbox" id="toggle-remove-bg" checked />
                         </label>
 
                         <div class="range-row">
                           <div class="range-row__top">
-                            <label for="bg-tolerance">Tolerancia de limpieza (BFS)</label>
+                            <label for="bg-tolerance">Nivel de limpieza del fondo</label>
                             <strong id="bg-tolerance-value">32</strong>
                           </div>
                           <input
@@ -652,8 +652,8 @@
                   </summary>
                   <div class="ai-details__body">
                     <p class="field__hint">
-                      Gemini armoniza tus colores con contraste legible WCAG AA, recomienda el mejor
-                      arquetipo y redacta un banner para tu catálogo.
+                      La IA armoniza tus colores para que se lean bien, recomienda el mejor estilo
+                      de tienda y redacta un banner para tu catálogo.
                     </p>
 
                     <div id="ai-brand-error" class="alert alert--error hidden"></div>
@@ -664,7 +664,7 @@
                         id="ai-business-type"
                         type="text"
                         class="input"
-                        placeholder="Ej. Velas aromáticas, ropa o regalos personalizados"
+                        placeholder="Ej. Velas, ropa o regalos"
                         maxlength="140"
                       />
                     </div>
@@ -675,7 +675,7 @@
                         id="ai-brand-personality"
                         type="text"
                         class="input"
-                        placeholder="Ej. Cercana, natural y artesanal"
+                        placeholder="Ej. Cercana y natural"
                         maxlength="140"
                       />
                     </div>
@@ -703,12 +703,12 @@
                 </details>
 
                 <article class="card">
-                  <h2 class="section-title">3. Arquetipo visual</h2>
+                  <h2 class="section-title">3. Estilo de tu tienda</h2>
                   <p class="section-desc">
-                    Define el par tipográfico, bordes, sombras y estilo de botones de tu catálogo.
+                    Elige el estilo de letras y botones.
                   </p>
 
-                  <div class="archetype-grid" id="archetype-selector" role="radiogroup" aria-label="Arquetipos visuales">
+                  <div class="archetype-grid" id="archetype-selector" role="radiogroup" aria-label="Estilos de tienda">
                     <button type="button" class="archetype-card is-selected" data-archetype="artesanal" role="radio" aria-checked="true">
                       <span class="archetype-card__name">Orgánico / Artesanal</span>
                       <span class="archetype-card__sub">Fraunces + Plus Jakarta · Cálido y cercano</span>
@@ -802,7 +802,7 @@
                   </div>
 
                   <div class="field">
-                    <label for="edit-slug" class="field__label">Enlace (slug)</label>
+                    <label for="edit-slug" class="field__label">Enlace de tu tienda</label>
                     <div class="input-group">
                       <span class="input-group__prefix" id="edit-origin-prefix">/</span>
                       <input id="edit-slug" type="text" class="input" maxlength="48" required />
@@ -849,14 +849,14 @@
                   <!-- Webhook opcional a Google Sheets (Fase 7) -->
                   <div class="field" style="padding-top: 8px; border-top: 1px solid var(--border);">
                     <label for="edit-webhook" class="field__label">
-                      URL de Webhook Google Sheets
+                      Conectar con Google Sheets (opcional)
                     </label>
                     <div class="inline-add">
                       <input
                         id="edit-webhook"
                         type="url"
                         class="input"
-                        placeholder="https://script.google.com/macros/s/.../exec"
+                        placeholder="Pega tu enlace de Sheets"
                         maxlength="400"
                       />
                       <button type="button" id="btn-test-webhook" class="btn btn--secondary btn--sm">
@@ -980,7 +980,7 @@
                 <p class="danger-zone__desc">
                   Eliminar esta tienda borra de forma <strong>permanente e irreversible</strong> el
                   catálogo completo (secciones, productos, combos, pedidos, historial de IA y todas
-                  las imágenes almacenadas en Vercel Blob).
+                  las fotos guardadas).
                 </p>
                 <div>
                   <button type="button" id="btn-open-delete-store" class="btn btn--danger btn--sm">
@@ -1051,8 +1051,8 @@
                   <div>
                     <h2 class="section-title" style="font-size: 1.15rem;">2. Modo Fondo Propio (Canva)</h2>
                     <p class="field__hint">
-                      Sube una plantilla vertical 1080×1920. Por defecto solo vive en la memoria de
-                      tu navegador (0 KB en la nube).
+                      Sube una imagen vertical de fondo. Por defecto se usa al instante sin ocupar
+                      espacio en tu cuenta.
                     </p>
                   </div>
                   <input type="checkbox" id="gfx-canva-toggle" />
@@ -1061,9 +1061,9 @@
                 <div id="gfx-canva-controls" class="stack hidden" style="gap: 14px; margin-top: 14px;">
                   <label class="logo-dropzone">
                     <input type="file" id="gfx-canva-file" accept="image/png,image/jpeg,image/webp" />
-                    <strong>Toca para elegir tu fondo de Canva (9:16)</strong>
+                    <strong>Toca para elegir tu fondo vertical</strong>
                     <p class="field__hint" style="margin-top: 4px;">
-                      Se procesa localmente en memoria sin consumir Vercel Blob
+                      Se aplica al instante desde tu celular
                     </p>
                   </label>
 
@@ -1127,7 +1127,7 @@
 
                 <div class="graphics-actions">
                   <button type="button" id="btn-gfx-download" class="btn btn--secondary btn--full">
-                    ⬇ Descargar PNG
+                    ⬇ Descargar imagen
                   </button>
                   <button type="button" id="btn-gfx-share" class="btn btn--primary btn--full">
                     <span class="td-icon" data-td-icon="share-link" data-td-icon-size="18" aria-hidden="true"></span>
@@ -1230,7 +1230,7 @@
               class="textarea"
               rows="2"
               maxlength="180"
-              placeholder="Ej. 80 hojas papel bond, tamaño media carta"
+              placeholder="Ej. 80 hojas, media carta"
             ></textarea>
           </div>
 
@@ -1261,11 +1261,11 @@
           </div>
 
           <div class="field">
-            <span class="field__label">Foto del producto (1:1 · 600×600 WebP)</span>
+            <span class="field__label">Foto del producto</span>
             <label class="logo-dropzone">
               <input type="file" id="prod-image-input" accept="image/png,image/jpeg,image/webp" />
               <strong>Toca para elegir foto</strong>
-              <p class="field__hint" style="margin-top: 4px;">Se recorta 1:1 y comprime a ≤ 150 KB</p>
+              <p class="field__hint" style="margin-top: 4px;">Se ajusta automáticamente a formato cuadrado</p>
             </label>
 
             <div id="prod-image-workspace" class="logo-workspace hidden">
@@ -1274,13 +1274,14 @@
               </div>
               <div class="logo-controls">
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                  <span id="prod-image-badge" class="meta-pill">600×600 WebP</span>
+                  <span id="prod-image-badge" class="meta-pill">Foto lista</span>
                   <button type="button" id="btn-prod-clear-img" class="btn btn--ghost btn--sm">Quitar foto</button>
                 </div>
                 <label id="prod-remove-bg-row" class="switch-row">
-                  <span>Quitar fondo (BFS)</span>
+                  <span>Quitar fondo blanco automáticamente</span>
                   <input type="checkbox" id="prod-remove-bg" />
                 </label>
+                <small class="field__hint">Ideal para fotos sobre fondo claro</small>
               </div>
             </div>
           </div>
@@ -1370,7 +1371,7 @@
                   id="combo-fixed-items"
                   type="text"
                   class="input"
-                  placeholder="Ej. Incluye caja de regalo + tarjeta personalizada"
+                  placeholder="Ej. Caja regalo + tarjeta"
                   maxlength="240"
                 />
               </div>
@@ -1384,8 +1385,11 @@
                   min="0"
                   step="1"
                   class="input"
-                  placeholder="Déjalo vacío si solo depende del stock de productos"
+                  placeholder="Opcional (ej. 10)"
                 />
+                <small class="field__hint">
+                  Déjalo vacío si el límite depende solo del inventario de tus productos.
+                </small>
               </div>
             </div>
           </details>
@@ -1402,10 +1406,11 @@
           </div>
 
           <div class="field">
-            <span class="field__label">Foto del combo (opcional · 600×600 WebP)</span>
+            <span class="field__label">Foto del combo (opcional)</span>
             <label class="logo-dropzone">
               <input type="file" id="combo-image-input" accept="image/png,image/jpeg,image/webp" />
               <strong>Toca para elegir foto del combo</strong>
+              <p class="field__hint" style="margin-top: 4px;">Se ajusta automáticamente a formato cuadrado</p>
             </label>
 
             <div id="combo-image-workspace" class="logo-workspace hidden">
@@ -1414,13 +1419,14 @@
               </div>
               <div class="logo-controls">
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                  <span id="combo-image-badge" class="meta-pill">600×600 WebP</span>
+                  <span id="combo-image-badge" class="meta-pill">Foto lista</span>
                   <button type="button" id="btn-combo-clear-img" class="btn btn--ghost btn--sm">Quitar foto</button>
                 </div>
                 <label id="combo-remove-bg-row" class="switch-row">
-                  <span>Quitar fondo (BFS)</span>
+                  <span>Quitar fondo blanco automáticamente</span>
                   <input type="checkbox" id="combo-remove-bg" />
                 </label>
+                <small class="field__hint">Ideal para fotos sobre fondo claro</small>
               </div>
             </div>
           </div>
@@ -1454,13 +1460,13 @@
         <form id="form-delete-store" class="stack" novalidate>
           <p class="field__hint" style="color: var(--ink); font-size: 0.88rem; line-height: 1.55;">
             Estás a punto de eliminar <strong id="delete-store-name"></strong> y todos sus
-            productos, combos, pedidos e imágenes en Vercel Blob. Esta acción
+            productos, combos, pedidos y fotos guardadas. Esta acción
             <strong>no se puede deshacer</strong>.
           </p>
 
           <div class="field">
             <label for="delete-store-slug-input" class="field__label">
-              Escribe exactamente <code id="delete-store-slug-target" class="slug-pill-code"></code> para confirmar:
+              Escribe el enlace de tu tienda (<code id="delete-store-slug-target" class="slug-pill-code"></code>) para confirmar:
             </label>
             <input
               id="delete-store-slug-input"
@@ -1469,7 +1475,7 @@
               autocomplete="off"
               autocapitalize="none"
               spellcheck="false"
-              placeholder="Escribe el slug exacto aquí"
+              placeholder="Escribe el enlace aquí"
               required
             />
           </div>
