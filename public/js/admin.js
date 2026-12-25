@@ -13,6 +13,20 @@ const DEFAULT_PAYMENTS = ['Nequi', 'Daviplata', 'Efectivo contra entrega'];
 const PUBLIC_HOST = 'tiendita.nikofreelance.app';
 const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`;
 
+// Mantener --vvh sincronizada con el alto visible real (teclado virtual en Android Chrome)
+function syncVisualViewportHeight() {
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > 0) {
+    document.documentElement.style.setProperty('--vvh', `${Math.round(h)}px`);
+  }
+}
+syncVisualViewportHeight();
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncVisualViewportHeight);
+  window.visualViewport.addEventListener('scroll', syncVisualViewportHeight);
+}
+window.addEventListener('resize', syncVisualViewportHeight);
+
 // Referencias de header y vistas principales
 const viewLoading = document.getElementById('view-loading');
 const viewOnboarding = document.getElementById('view-onboarding');

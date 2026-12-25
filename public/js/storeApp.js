@@ -112,6 +112,63 @@ const comboFlavorsContainer = document.getElementById('combo-flavors-container')
 const btnCloseComboSheet = document.getElementById('btn-close-combo-sheet');
 const btnConfirmCombo = document.getElementById('btn-confirm-combo');
 
+// Lightbox de foto ampliada
+const mediaLightbox = document.getElementById('media-lightbox');
+const btnCloseLightbox = document.getElementById('btn-close-lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxTitle = document.getElementById('lightbox-title');
+const lightboxPrice = document.getElementById('lightbox-price');
+const lightboxDesc = document.getElementById('lightbox-desc');
+
+// Sincronizar --vvh con visualViewport (teclado virtual en Android Chrome)
+function syncStoreVisualViewport() {
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > 0) {
+    document.documentElement.style.setProperty('--vvh', `${Math.round(h)}px`);
+  }
+}
+syncStoreVisualViewport();
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncStoreVisualViewport);
+  window.visualViewport.addEventListener('scroll', syncStoreVisualViewport);
+}
+window.addEventListener('resize', syncStoreVisualViewport);
+
+const ZOOM_ICON_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+
+function openMediaLightbox({ imageUrl, name, description, priceLabel }) {
+  if (!mediaLightbox || !imageUrl) return;
+  lightboxImg.src = imageUrl;
+  lightboxImg.alt = name || 'Imagen de producto';
+  lightboxTitle.textContent = name || '';
+  lightboxPrice.textContent = priceLabel || '';
+  const cleanDesc = String(description || '').trim();
+  if (cleanDesc) {
+    lightboxDesc.textContent = cleanDesc;
+    lightboxDesc.classList.remove('hidden');
+  } else {
+    lightboxDesc.textContent = '';
+    lightboxDesc.classList.add('hidden');
+  }
+  mediaLightbox.classList.remove('hidden');
+}
+
+function closeMediaLightbox() {
+  if (!mediaLightbox) return;
+  mediaLightbox.classList.add('hidden');
+  if (lightboxImg) lightboxImg.removeAttribute('src');
+}
+
+if (btnCloseLightbox) {
+  btnCloseLightbox.addEventListener('click', closeMediaLightbox);
+}
+if (mediaLightbox) {
+  mediaLightbox.addEventListener('click', (e) => {
+    if (e.target === mediaLightbox) closeMediaLightbox();
+  });
+}
+
 // Checkout Bottom Sheet
 const checkoutSheet = document.getElementById('checkout-sheet');
 const btnCloseCheckout = document.getElementById('btn-close-checkout');
@@ -482,14 +539,27 @@ function buildProductCard(prod, isSoldOut) {
   const row = document.createElement('div');
   row.className = 'product-card__row';
 
-  const media = document.createElement('div');
-  media.className = 'product-card__media';
+  const media = document.createElement(prod.image_url ? 'button' : 'div');
+  media.className = `product-card__media${prod.image_url ? ' product-card__media--clickable' : ''}`;
   if (prod.image_url) {
+    media.type = 'button';
+    media.setAttribute('aria-label', `Ver foto ampliada de ${prod.name}`);
     const img = document.createElement('img');
     img.src = prod.image_url;
     img.alt = prod.name;
     img.loading = 'lazy';
-    media.appendChild(img);
+    const zoomBadge = document.createElement('span');
+    zoomBadge.className = 'media-zoom-badge';
+    zoomBadge.innerHTML = ZOOM_ICON_SVG;
+    media.append(img, zoomBadge);
+    media.addEventListener('click', () =>
+      openMediaLightbox({
+        imageUrl: prod.image_url,
+        name: prod.name,
+        description: prod.description || '',
+        priceLabel: formatCOP(prod.price_cop),
+      })
+    );
   } else {
     media.textContent = '🛍️';
   }
@@ -507,6 +577,13 @@ function buildProductCard(prod, isSoldOut) {
   name.className = 'product-card__name';
   name.textContent = prod.name;
 
+  const cleanDesc = String(prod.description || '').trim();
+  const descEl = cleanDesc ? document.createElement('p') : null;
+  if (descEl) {
+    descEl.className = 'product-card__desc product-card__desc--clamp';
+    descEl.textContent = cleanDesc;
+  }
+
   const price = document.createElement('p');
   price.className = 'product-card__price';
   price.textContent = formatCOP(prod.price_cop);
@@ -518,7 +595,11 @@ function buildProductCard(prod, isSoldOut) {
     ? 'Agotado en esta tanda'
     : `${remaining} ${remaining === 1 ? 'disponible' : 'disponibles'}`;
 
-  info.append(name, price, stockBadge);
+  if (descEl) {
+    info.append(name, descEl, price, stockBadge);
+  } else {
+    info.append(name, price, stockBadge);
+  }
   row.append(media, info);
 
   const actions = document.createElement('div');
@@ -575,14 +656,38 @@ function buildComboCard(combo, isSoldOut) {
   const row = document.createElement('div');
   row.className = 'product-card__row';
 
-  const media = document.createElement('div');
-  media.className = 'product-card__media';
+  const media = document.createElement(combo.image_url ? 'button' : 'div');
+  media.className = `product-card__media${combo.image_url ? ' product-card__media--clickable' : ''}`;
+  const comboPriceText =
+    combo.pricing_mode === 'dynamic'
+      ? `Desde ${formatCOP(getComboDisplayMinPrice(combo))}`
+      : (combo.eligible_products || []).some((item) => Number(item.surcharge_cop) > 0)
+        ? `Desde ${formatCOP(combo.base_price_cop)}`
+        : formatCOP(combo.base_price_cop);
+
   if (combo.image_url) {
+    media.type = 'button';
+    media.setAttribute('aria-label', `Ver foto ampliada de ${combo.name}`);
     const img = document.createElement('img');
     img.src = combo.image_url;
     img.alt = combo.name;
     img.loading = 'lazy';
-    media.appendChild(img);
+    const zoomBadge = document.createElement('span');
+    zoomBadge.className = 'media-zoom-badge';
+    zoomBadge.innerHTML = ZOOM_ICON_SVG;
+    media.append(img, zoomBadge);
+    const pickWordLb = combo.pick_count === 1 ? 'producto' : 'productos';
+    const comboLbDesc = combo.fixed_items_text
+      ? `Elige ${combo.pick_count} ${pickWordLb} · ${combo.fixed_items_text}`
+      : `Combo armable · Elige ${combo.pick_count} ${pickWordLb}`;
+    media.addEventListener('click', () =>
+      openMediaLightbox({
+        imageUrl: combo.image_url,
+        name: combo.name,
+        description: comboLbDesc,
+        priceLabel: comboPriceText,
+      })
+    );
   } else {
     media.textContent = '🎁';
   }
@@ -1035,6 +1140,54 @@ function renderCheckoutPaymentChips() {
   }
 }
 
+function canIncrementCartLine(line) {
+  if (!line) return false;
+  if (line.item_type === 'product') {
+    return getProductRemainingStock(line.product_id) >= 1;
+  }
+  if (line.item_type === 'combo') {
+    const combo = combosById.get(line.combo_id);
+    if (!combo) return false;
+    if (combo.package_stock_limit !== null && combo.package_stock_limit !== undefined) {
+      const remainingPackages =
+        Number(combo.package_stock_limit) - getComboReservedPackages(combo.id);
+      if (remainingPackages < 1) return false;
+    }
+    for (const comp of line.selected_components || []) {
+      const needed = Number(comp.quantity) || 0;
+      if (needed > 0 && getProductRemainingStock(comp.product_id) < needed) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+function updateCartLineQuantity(index, delta) {
+  const line = cart[index];
+  if (!line) return;
+
+  if (delta > 0) {
+    if (!canIncrementCartLine(line)) {
+      showToast('Alcanzaste el máximo disponible en inventario.');
+      return;
+    }
+    line.quantity += 1;
+  } else if (delta < 0) {
+    if (line.quantity <= 1) {
+      cart.splice(index, 1);
+    } else {
+      line.quantity -= 1;
+    }
+  }
+
+  renderCatalog();
+  renderCartBar();
+  renderCheckoutItems();
+  if (cart.length === 0) closeCheckout();
+}
+
 function renderCheckoutItems() {
   checkoutItemsList.innerHTML = '';
   const { subtotal } = getCartTotals();
@@ -1055,6 +1208,7 @@ function renderCheckoutItems() {
     row.className = 'cart-line';
 
     const left = document.createElement('div');
+    left.style.minWidth = '0';
     const title = document.createElement('p');
     title.className = 'cart-line__title';
 
@@ -1062,18 +1216,21 @@ function renderCheckoutItems() {
     sub.className = 'cart-line__sub';
 
     let linePrice = 0;
+    let itemLabel = '';
 
     if (line.item_type === 'product') {
       const prod = productsById.get(line.product_id);
       if (!prod) return;
-      title.textContent = `${line.quantity}× ${prod.name}`;
+      itemLabel = prod.name;
+      title.textContent = prod.name;
       sub.textContent = `${formatCOP(prod.price_cop)} c/u`;
       linePrice = prod.price_cop * line.quantity;
     } else {
       const combo = combosById.get(line.combo_id);
       if (!combo) return;
+      itemLabel = combo.name;
       const unitPrice = calculateComboUnitPrice(combo, line.selected_components);
-      title.textContent = `${line.quantity}× ${combo.name}`;
+      title.textContent = combo.name;
       sub.textContent = line.selected_components
         .map((c) => {
           if (combo.pricing_mode === 'dynamic') {
@@ -1094,6 +1251,34 @@ function renderCheckoutItems() {
     priceEl.className = 'cart-line__price';
     priceEl.textContent = formatCOP(linePrice);
 
+    const canAddMore = canIncrementCartLine(line);
+    const controlsRow = document.createElement('div');
+    controlsRow.className = 'cart-line__controls';
+
+    const stepper = document.createElement('div');
+    stepper.className = 'qty-control qty-control--compact';
+
+    const btnMinus = document.createElement('button');
+    btnMinus.type = 'button';
+    btnMinus.className = 'qty-btn qty-btn--minus';
+    btnMinus.textContent = '−';
+    btnMinus.setAttribute('aria-label', `Restar 1 a ${itemLabel}`);
+    btnMinus.addEventListener('click', () => updateCartLineQuantity(index, -1));
+
+    const valEl = document.createElement('span');
+    valEl.className = 'qty-val';
+    valEl.textContent = String(line.quantity);
+
+    const btnPlus = document.createElement('button');
+    btnPlus.type = 'button';
+    btnPlus.className = 'qty-btn';
+    btnPlus.textContent = '+';
+    btnPlus.setAttribute('aria-label', `Sumar 1 a ${itemLabel}`);
+    btnPlus.disabled = !canAddMore;
+    btnPlus.addEventListener('click', () => updateCartLineQuantity(index, 1));
+
+    stepper.append(btnMinus, valEl, btnPlus);
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'cart-remove-btn';
@@ -1106,7 +1291,16 @@ function renderCheckoutItems() {
       if (cart.length === 0) closeCheckout();
     });
 
-    right.append(priceEl, removeBtn);
+    controlsRow.append(stepper, removeBtn);
+    right.append(priceEl, controlsRow);
+
+    if (!canAddMore) {
+      const maxHint = document.createElement('span');
+      maxHint.className = 'cart-line__max-hint';
+      maxHint.textContent = 'Máximo disponible';
+      right.appendChild(maxHint);
+    }
+
     row.append(left, right);
     checkoutItemsList.appendChild(row);
   });
@@ -1287,6 +1481,7 @@ checkoutSheet.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    closeMediaLightbox();
     closeComboSheet();
     closeCheckout();
   }

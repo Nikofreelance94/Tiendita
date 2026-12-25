@@ -23,6 +23,11 @@ function sanitizeImageUrl(raw) {
   return '';
 }
 
+function sanitizeDescription(raw) {
+  if (raw === null || raw === undefined) return '';
+  return String(raw).trim().slice(0, 180);
+}
+
 async function getActiveProductCount(sql, storeId) {
   const rows = await sql`
     SELECT COUNT(*)::int AS total
@@ -46,6 +51,7 @@ export default async function handler(req, res) {
           store_id,
           section_id,
           name,
+          description,
           price_cop,
           stock_qty,
           image_url,
@@ -101,6 +107,7 @@ export default async function handler(req, res) {
 
       const isActive = typeof body.is_active === 'boolean' ? body.is_active : true;
       const imageUrl = sanitizeImageUrl(body.image_url);
+      const description = sanitizeDescription(body.description);
 
       // Regla de plan: verificar cuota contra stores.max_products
       const activeCount = await getActiveProductCount(ctx.sql, ctx.store.id);
@@ -128,6 +135,7 @@ export default async function handler(req, res) {
           store_id,
           section_id,
           name,
+          description,
           price_cop,
           stock_qty,
           image_url,
@@ -138,6 +146,7 @@ export default async function handler(req, res) {
           ${ctx.store.id},
           ${sectionCheck.value},
           ${name},
+          ${description},
           ${priceCop},
           ${stockQty},
           ${imageUrl},
@@ -149,6 +158,7 @@ export default async function handler(req, res) {
           store_id,
           section_id,
           name,
+          description,
           price_cop,
           stock_qty,
           image_url,
@@ -187,6 +197,7 @@ export default async function handler(req, res) {
 
       const current = existingRows[0];
       let nextName = current.name;
+      let nextDescription = current.description || '';
       let nextSectionId = current.section_id;
       let nextPrice = current.price_cop;
       let nextStock = current.stock_qty;
@@ -202,6 +213,10 @@ export default async function handler(req, res) {
           });
         }
         nextName = trimmed;
+      }
+
+      if (body.description !== undefined) {
+        nextDescription = sanitizeDescription(body.description);
       }
 
       if (body.section_id !== undefined) {
@@ -260,6 +275,7 @@ export default async function handler(req, res) {
         SET
           section_id = ${nextSectionId},
           name = ${nextName},
+          description = ${nextDescription},
           price_cop = ${nextPrice},
           stock_qty = ${nextStock},
           image_url = ${nextImageUrl},
@@ -271,6 +287,7 @@ export default async function handler(req, res) {
           store_id,
           section_id,
           name,
+          description,
           price_cop,
           stock_qty,
           image_url,

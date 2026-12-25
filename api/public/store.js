@@ -79,6 +79,7 @@ export default async function handler(req, res) {
           id,
           section_id,
           name,
+          description,
           price_cop,
           stock_qty,
           image_url,

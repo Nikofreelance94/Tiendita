@@ -2,7 +2,7 @@
 <html lang="es-CO" data-archetype="artesanal">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Catálogo — Tiendita</title>
     <meta name="description" content="Explora el catálogo disponible y haz tu pedido directo por WhatsApp." />
     <meta name="theme-color" content="#143A2F" />
@@ -229,6 +229,36 @@
           >
             Abrir WhatsApp ahora ↗
           </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox de imagen ampliada de producto / combo -->
+    <div
+      id="media-lightbox"
+      class="lightbox-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+    >
+      <div class="lightbox-panel">
+        <button
+          type="button"
+          id="btn-close-lightbox"
+          class="lightbox-close"
+          aria-label="Cerrar imagen ampliada"
+        >
+          ✕
+        </button>
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" alt="" />
+        </div>
+        <div class="lightbox-caption">
+          <div class="lightbox-caption__top">
+            <h3 id="lightbox-title" class="lightbox-title"></h3>
+            <span id="lightbox-price" class="lightbox-price"></span>
+          </div>
+          <p id="lightbox-desc" class="lightbox-desc hidden"></p>
         </div>
       </div>
     </div>

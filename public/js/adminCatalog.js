@@ -63,6 +63,43 @@ async function uploadWebpToBlob({ dataUrl, folder, filename, oldUrl }) {
  * Controlador completo de la pestaña Catálogo (Secciones, Productos y Combos Armables).
  */
 export function createCatalogManager({ showToast, onProductsCountChanged } = {}) {
+  // Subpestañas del catálogo (Productos / Kits y Combos / Secciones)
+  const catalogSubtabBtns = Array.from(
+    document.querySelectorAll('#catalog-subtabs [data-catalog-tab]')
+  );
+  const catalogPanels = {
+    products: document.getElementById('catalog-panel-products'),
+    combos: document.getElementById('catalog-panel-combos'),
+    sections: document.getElementById('catalog-panel-sections'),
+  };
+  const tabCountProducts = document.getElementById('tab-count-products');
+  const tabCountCombos = document.getElementById('tab-count-combos');
+  const tabCountSections = document.getElementById('tab-count-sections');
+  let activeCatalogTab = 'products';
+
+  function setActiveCatalogTab(tabKey) {
+    if (!catalogPanels[tabKey]) return;
+    activeCatalogTab = tabKey;
+    for (const btn of catalogSubtabBtns) {
+      const isSelected = btn.dataset.catalogTab === tabKey;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-selected', String(isSelected));
+    }
+    for (const [key, panel] of Object.entries(catalogPanels)) {
+      if (panel) panel.classList.toggle('hidden', key !== tabKey);
+    }
+  }
+
+  for (const btn of catalogSubtabBtns) {
+    btn.addEventListener('click', () => setActiveCatalogTab(btn.dataset.catalogTab));
+  }
+
+  function updateCatalogTabCounts() {
+    if (tabCountProducts) tabCountProducts.textContent = String(products.length);
+    if (tabCountCombos) tabCountCombos.textContent = String(combos.length);
+    if (tabCountSections) tabCountSections.textContent = String(sections.length);
+  }
+
   // Referencias: Secciones
   const formAddSection = document.getElementById('form-add-section');
   const newSectionInput = document.getElementById('new-section-name');
@@ -83,6 +120,8 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   const productFormError = document.getElementById('product-form-error');
   const formProduct = document.getElementById('form-product');
   const prodNameInput = document.getElementById('prod-name');
+  const prodDescInput = document.getElementById('prod-description');
+  const prodDescCount = document.getElementById('prod-desc-count');
   const prodSectionSelect = document.getElementById('prod-section');
   const prodPriceInput = document.getElementById('prod-price');
   const prodPricePreview = document.getElementById('prod-price-preview');
@@ -116,6 +155,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   const comboDiscountWrap = document.getElementById('combo-discount-wrap');
   const comboDiscountPctInput = document.getElementById('combo-discount-pct');
   const comboPickCountInput = document.getElementById('combo-pick-count');
+  const comboAdvancedDetails = document.getElementById('combo-advanced-details');
   const comboFixedItemsInput = document.getElementById('combo-fixed-items');
   const comboPackageLimitInput = document.getElementById('combo-package-limit');
   const comboEligibleLabel = document.getElementById('combo-eligible-label');
@@ -185,6 +225,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   // RENDER: SECCIONES
   // ========================================================
   function renderSections() {
+    updateCatalogTabCounts();
     sectionsListEl.innerHTML = '';
     if (sections.length === 0) {
       sectionsListEl.innerHTML =
@@ -413,6 +454,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
 
   function renderProducts() {
     renderQuota();
+    updateCatalogTabCounts();
     if (typeof onProductsCountChanged === 'function') {
       onProductsCountChanged(products.length);
     }
@@ -477,7 +519,14 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       statusTag.textContent = prod.is_active ? 'Activo' : 'Pausado';
       tags.appendChild(statusTag);
 
-      body.append(title, price, tags);
+      if (prod.description && prod.description.trim()) {
+        const desc = document.createElement('p');
+        desc.className = 'item-card__desc';
+        desc.textContent = prod.description.trim();
+        body.append(title, desc, price, tags);
+      } else {
+        body.append(title, price, tags);
+      }
       top.append(thumb, body);
 
       // Footer con ajuste rápido de stock (- / +) y acciones
@@ -596,7 +645,20 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   // MODAL PRODUCTO (CON processProductImage 600x600 WebP)
   // ========================================================
   function updateProductPricePreview() {
-    prodPricePreview.textContent = `${formatCOP(prodPriceInput.value)} COP`;
+    const raw = prodPriceInput.value.trim();
+    const num = Number(raw);
+    if (raw === '' || !Number.isFinite(num) || num <= 0) {
+      prodPricePreview.textContent = '';
+      prodPricePreview.classList.add('hidden');
+      return;
+    }
+    prodPricePreview.textContent = `${formatCOP(num)} COP`;
+    prodPricePreview.classList.remove('hidden');
+  }
+
+  function updateProductDescCount() {
+    if (!prodDescInput || !prodDescCount) return;
+    prodDescCount.textContent = `${prodDescInput.value.length} / 180`;
   }
 
   function openProductModal(prod = null) {
@@ -614,6 +676,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
     if (prod) {
       modalProductTitle.textContent = 'Editar producto';
       prodNameInput.value = prod.name;
+      if (prodDescInput) prodDescInput.value = prod.description || '';
       prodPriceInput.value = String(prod.price_cop);
       prodStockInput.value = String(prod.stock_qty);
       prodActiveCheckbox.checked = Boolean(prod.is_active);
@@ -628,14 +691,16 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       }
     } else {
       modalProductTitle.textContent = 'Nuevo producto';
-      prodStockInput.value = '10';
+      if (prodDescInput) prodDescInput.value = '';
+      prodStockInput.value = '';
       prodActiveCheckbox.checked = true;
       prodImageWorkspace.classList.add('hidden');
     }
 
     updateProductPricePreview();
+    updateProductDescCount();
     modalProduct.classList.remove('hidden');
-    prodNameInput.focus();
+    formProduct.scrollTop = 0;
   }
 
   function closeProductModal() {
@@ -680,6 +745,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   });
 
   prodPriceInput.addEventListener('input', updateProductPricePreview);
+  if (prodDescInput) prodDescInput.addEventListener('input', updateProductDescCount);
   btnOpenProductModal.addEventListener('click', () => openProductModal(null));
   btnCloseProductModal.addEventListener('click', closeProductModal);
   modalProduct.addEventListener('click', (e) => {
@@ -692,17 +758,28 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
     productFormError.classList.add('hidden');
 
     const name = prodNameInput.value.trim();
-    const priceCop = Math.round(Number(prodPriceInput.value));
-    const stockQty = Math.round(Number(prodStockInput.value));
+    const description = prodDescInput ? prodDescInput.value.trim().slice(0, 180) : '';
+    const rawPrice = prodPriceInput.value.trim();
+    const priceCop = rawPrice === '' ? NaN : Math.round(Number(rawPrice));
+    const rawStock = prodStockInput.value.trim();
+    const stockQty = rawStock === '' ? 0 : Math.round(Number(rawStock));
 
     if (name.length < 2) {
       productFormError.textContent = 'Ingresa un nombre válido (mínimo 2 caracteres).';
       productFormError.classList.remove('hidden');
+      formProduct.scrollTop = 0;
       return;
     }
     if (!Number.isFinite(priceCop) || priceCop < 0) {
       productFormError.textContent = 'Ingresa un precio válido en COP.';
       productFormError.classList.remove('hidden');
+      formProduct.scrollTop = 0;
+      return;
+    }
+    if (!Number.isFinite(stockQty) || stockQty < 0) {
+      productFormError.textContent = 'El inventario debe ser un número mayor o igual a 0.';
+      productFormError.classList.remove('hidden');
+      formProduct.scrollTop = 0;
       return;
     }
 
@@ -726,6 +803,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       const payload = {
         store_id: currentStore.id,
         name,
+        description,
         section_id: prodSectionSelect.value || null,
         price_cop: priceCop,
         stock_qty: Math.max(0, stockQty || 0),
@@ -775,6 +853,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   // RENDER: COMBOS ARMABLES + STOCK REAL AUTOMÁTICO
   // ========================================================
   function renderCombos() {
+    updateCatalogTabCounts();
     combosListEl.innerHTML = '';
 
     if (combos.length === 0) {
@@ -813,7 +892,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       title.textContent = combo.name;
 
       const isDynamic = combo.pricing_mode === 'dynamic';
-      let displayPriceLabel = `Base ${formatCOP(combo.base_price_cop)}`;
+      let displayPriceLabel = `${formatCOP(combo.base_price_cop)} (precio fijo)`;
 
       if (isDynamic) {
         const pickCount = Math.max(1, Number(combo.pick_count) || 1);
@@ -980,7 +1059,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
     comboBasePriceLabel.textContent = isDynamic
       ? 'Costo de empaque / ítems fijos (puede ser $0)'
       : 'Precio base del combo (COP)';
-    comboBasePriceInput.placeholder = isDynamic ? '0' : '45000';
+    comboBasePriceInput.placeholder = isDynamic ? 'Ej. 0' : 'Ej. 45000';
     comboDiscountWrap.classList.toggle('hidden', !isDynamic);
 
     if (comboEligibleLabel) {
@@ -1079,7 +1158,15 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
   }
 
   function updateComboPricePreview() {
-    comboPricePreview.textContent = `${formatCOP(comboBasePriceInput.value)} COP`;
+    const raw = comboBasePriceInput.value.trim();
+    const num = Number(raw);
+    if (raw === '' || !Number.isFinite(num) || num <= 0) {
+      comboPricePreview.textContent = '';
+      comboPricePreview.classList.add('hidden');
+      return;
+    }
+    comboPricePreview.textContent = `${formatCOP(num)} COP`;
+    comboPricePreview.classList.remove('hidden');
   }
 
   function openComboModal(combo = null) {
@@ -1114,6 +1201,14 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       comboActiveCheckbox.checked = Boolean(combo.is_active);
       renderEligibleProductsChecklist(combo.eligible_products || []);
 
+      if (comboAdvancedDetails) {
+        const hasAdvanced = Boolean(
+          (combo.fixed_items_text && combo.fixed_items_text.trim()) ||
+            (combo.package_stock_limit !== null && combo.package_stock_limit !== undefined)
+        );
+        comboAdvancedDetails.open = hasAdvanced;
+      }
+
       if (combo.image_url) {
         comboImagePreview.src = combo.image_url;
         comboImageBadge.textContent = 'Foto guardada';
@@ -1129,6 +1224,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       comboDiscountPctInput.value = '0';
       comboPickCountInput.value = '3';
       comboActiveCheckbox.checked = true;
+      if (comboAdvancedDetails) comboAdvancedDetails.open = false;
       renderEligibleProductsChecklist([]);
       comboImageWorkspace.classList.add('hidden');
     }
@@ -1136,7 +1232,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
     updateComboPricingModeUI();
     updateComboLiveStockBanner();
     modalCombo.classList.remove('hidden');
-    comboNameInput.focus();
+    formCombo.scrollTop = 0;
   }
 
   function closeComboModal() {

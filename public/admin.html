@@ -392,11 +392,99 @@
           </div>
 
           <!-- ====================================================
-               PESTAÑA 2 (APP NAV): CATÁLOGO (FASE 2)
+               PESTAÑA 2 (APP NAV): CATÁLOGO (3 SUBPESTAÑAS)
                ==================================================== -->
           <div id="nav-view-catalog" class="catalog-stack">
-            <!-- Sub-bloque A: Secciones -->
-            <article class="card" aria-labelledby="catalog-sections-title">
+            <!-- Subpestañas superiores con contadores en vivo (Productos primero) -->
+            <div id="catalog-subtabs" class="catalog-subtabs" role="tablist" aria-label="Subsecciones del catálogo">
+              <button
+                type="button"
+                class="catalog-subtab is-active"
+                data-catalog-tab="products"
+                role="tab"
+                aria-selected="true"
+                aria-controls="catalog-panel-products"
+              >
+                Productos (<span id="tab-count-products">0</span>)
+              </button>
+              <button
+                type="button"
+                class="catalog-subtab"
+                data-catalog-tab="combos"
+                role="tab"
+                aria-selected="false"
+                aria-controls="catalog-panel-combos"
+              >
+                Kits y Combos (<span id="tab-count-combos">0</span>)
+              </button>
+              <button
+                type="button"
+                class="catalog-subtab"
+                data-catalog-tab="sections"
+                role="tab"
+                aria-selected="false"
+                aria-controls="catalog-panel-sections"
+              >
+                Secciones (<span id="tab-count-sections">0</span>)
+              </button>
+            </div>
+
+            <!-- Subpestaña 1 (activa por defecto): Productos -->
+            <article
+              id="catalog-panel-products"
+              class="card"
+              role="tabpanel"
+              aria-labelledby="catalog-products-title"
+            >
+              <div class="catalog-block-head">
+                <div>
+                  <h2 id="catalog-products-title" class="section-title">Productos</h2>
+                  <div class="quota-box">
+                    <span id="products-quota-text" class="meta-pill">0 / 30 productos</span>
+                    <div class="quota-bar" aria-hidden="true">
+                      <div id="products-quota-fill" class="quota-bar__fill" style="width: 0%;"></div>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" id="btn-open-product-modal" class="btn btn--primary btn--sm">
+                  + Nuevo producto
+                </button>
+              </div>
+
+              <div id="products-section-filters" class="filter-pills" role="tablist" aria-label="Filtrar productos por sección"></div>
+              <div id="products-list" class="catalog-grid"></div>
+            </article>
+
+            <!-- Subpestaña 2: Kits y Combos -->
+            <article
+              id="catalog-panel-combos"
+              class="card hidden"
+              role="tabpanel"
+              aria-labelledby="catalog-combos-title"
+            >
+              <div class="catalog-block-head">
+                <div>
+                  <h2 id="catalog-combos-title" class="section-title">Kits y Combos</h2>
+                  <p class="section-desc" style="margin-bottom: 0;">
+                    Permite armar kits con varios productos, descuento porcentual opcional y stock
+                    real calculado automáticamente.
+                  </p>
+                </div>
+                <button type="button" id="btn-open-combo-modal" class="btn btn--primary btn--sm">
+                  + Nuevo combo
+                </button>
+              </div>
+
+              <div id="combos-list" class="catalog-grid"></div>
+            </article>
+
+            <!-- Subpestaña 3: Secciones -->
+            <article
+              id="catalog-panel-sections"
+              class="card hidden"
+              role="tabpanel"
+              aria-labelledby="catalog-sections-title"
+            >
               <div class="catalog-block-head" style="margin-bottom: 10px;">
                 <div>
                   <h2 id="catalog-sections-title" class="section-title">Secciones del catálogo</h2>
@@ -422,45 +510,6 @@
               </form>
 
               <div id="sections-list" class="sections-list"></div>
-            </article>
-
-            <!-- Sub-bloque B: Productos -->
-            <article class="card" aria-labelledby="catalog-products-title">
-              <div class="catalog-block-head">
-                <div>
-                  <h2 id="catalog-products-title" class="section-title">Productos</h2>
-                  <div class="quota-box">
-                    <span id="products-quota-text" class="meta-pill">0 / 30 productos</span>
-                    <div class="quota-bar" aria-hidden="true">
-                      <div id="products-quota-fill" class="quota-bar__fill" style="width: 0%;"></div>
-                    </div>
-                  </div>
-                </div>
-                <button type="button" id="btn-open-product-modal" class="btn btn--primary btn--sm">
-                  + Nuevo producto
-                </button>
-              </div>
-
-              <div id="products-section-filters" class="filter-pills" role="tablist" aria-label="Filtrar productos por sección"></div>
-              <div id="products-list" class="catalog-grid"></div>
-            </article>
-
-            <!-- Sub-bloque C: Combos Armables -->
-            <article class="card" aria-labelledby="catalog-combos-title">
-              <div class="catalog-block-head">
-                <div>
-                  <h2 id="catalog-combos-title" class="section-title">Combos armables</h2>
-                  <p class="section-desc" style="margin-bottom: 0;">
-                    Permite armar kits con varios productos, descuento porcentual opcional y stock
-                    real calculado automáticamente.
-                  </p>
-                </div>
-                <button type="button" id="btn-open-combo-modal" class="btn btn--primary btn--sm">
-                  + Nuevo combo
-                </button>
-              </div>
-
-              <div id="combos-list" class="catalog-grid"></div>
             </article>
           </div>
 
@@ -1157,18 +1206,32 @@
          MODAL: CREAR / EDITAR PRODUCTO
          ======================================================== -->
     <div id="modal-product" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-product-title">
-      <div class="modal-panel">
+      <div class="modal-panel modal-panel--sheet">
         <div class="modal-head">
           <h3 id="modal-product-title">Nuevo producto</h3>
           <button type="button" id="btn-close-product-modal" class="icon-btn" aria-label="Cerrar modal">✕</button>
         </div>
 
-        <div id="product-form-error" class="alert alert--error hidden" style="margin-bottom: 14px;"></div>
+        <form id="form-product" class="modal-body stack" novalidate>
+          <div id="product-form-error" class="alert alert--error hidden" role="alert"></div>
 
-        <form id="form-product" class="stack" novalidate>
           <div class="field">
             <label for="prod-name" class="field__label">Nombre del producto</label>
             <input id="prod-name" type="text" class="input" placeholder="Ej. Vela aromática 200g" maxlength="90" required />
+          </div>
+
+          <div class="field">
+            <div class="field__label-row">
+              <label for="prod-description" class="field__label">Descripción corta (opcional)</label>
+              <span id="prod-desc-count" class="field__hint tabular-nums">0 / 180</span>
+            </div>
+            <textarea
+              id="prod-description"
+              class="textarea"
+              rows="2"
+              maxlength="180"
+              placeholder="Ej. 80 hojas papel bond, tamaño media carta"
+            ></textarea>
           </div>
 
           <div class="field">
@@ -1176,20 +1239,25 @@
             <select id="prod-section" class="select"></select>
           </div>
 
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="prod-price" class="field__label">Precio (COP)</label>
-              <div class="input-group">
-                <span class="input-group__prefix">$</span>
-                <input id="prod-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="20000" required />
+          <div class="field">
+            <div class="form-grid-2">
+              <div class="field">
+                <div class="field__label-row">
+                  <label for="prod-price" class="field__label">Precio (COP)</label>
+                  <span id="prod-price-preview" class="price-inline-preview hidden tabular-nums"></span>
+                </div>
+                <div class="input-group">
+                  <span class="input-group__prefix">$</span>
+                  <input id="prod-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="Ej. 25000" required />
+                </div>
               </div>
-              <p id="prod-price-preview" class="field__hint">$0 COP</p>
-            </div>
 
-            <div class="field">
-              <label for="prod-stock" class="field__label">Inventario actual</label>
-              <input id="prod-stock" type="number" inputmode="numeric" min="0" step="1" class="input" value="10" required />
+              <div class="field">
+                <label for="prod-stock" class="field__label">Inventario actual</label>
+                <input id="prod-stock" type="number" inputmode="numeric" min="0" step="1" class="input" placeholder="Ej. 5" />
+              </div>
             </div>
+            <p class="field__hint">Si dejas el inventario vacío, se guardará en 0.</p>
           </div>
 
           <div class="field">
@@ -1221,11 +1289,13 @@
             <span>Producto visible en catálogo</span>
             <input type="checkbox" id="prod-active" checked />
           </label>
+        </form>
 
-          <button type="submit" id="btn-save-product" class="btn btn--primary btn--full">
+        <div class="modal-foot">
+          <button type="submit" form="form-product" id="btn-save-product" class="btn btn--primary btn--full">
             Guardar producto
           </button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -1233,15 +1303,15 @@
          MODAL: CREAR / EDITAR COMBO ARMABLE
          ======================================================== -->
     <div id="modal-combo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-combo-title">
-      <div class="modal-panel">
+      <div class="modal-panel modal-panel--sheet">
         <div class="modal-head">
           <h3 id="modal-combo-title">Nuevo combo armable</h3>
           <button type="button" id="btn-close-combo-modal" class="icon-btn" aria-label="Cerrar modal">✕</button>
         </div>
 
-        <div id="combo-form-error" class="alert alert--error hidden" style="margin-bottom: 14px;"></div>
+        <form id="form-combo" class="modal-body stack" novalidate>
+          <div id="combo-form-error" class="alert alert--error hidden" role="alert"></div>
 
-        <form id="form-combo" class="stack" novalidate>
           <div class="field">
             <label for="combo-name" class="field__label">Nombre del combo</label>
             <input id="combo-name" type="text" class="input" placeholder="Ej. Kit Regalo x3" maxlength="90" required />
@@ -1262,20 +1332,21 @@
 
           <div class="form-grid-2">
             <div class="field">
-              <label id="combo-base-price-label" for="combo-base-price" class="field__label">
-                Precio base del combo (COP)
-              </label>
+              <div class="field__label-row">
+                <label id="combo-base-price-label" for="combo-base-price" class="field__label">
+                  Precio base del combo (COP)
+                </label>
+                <span id="combo-price-preview" class="price-inline-preview hidden tabular-nums"></span>
+              </div>
               <div class="input-group">
                 <span class="input-group__prefix">$</span>
-                <input id="combo-base-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="45000" required />
+                <input id="combo-base-price" type="number" inputmode="numeric" min="0" step="100" class="input" placeholder="Ej. 45000" required />
               </div>
-              <p id="combo-price-preview" class="field__hint">$0 COP</p>
             </div>
 
             <div class="field">
               <label for="combo-pick-count" class="field__label">Cantidad a elegir</label>
-              <input id="combo-pick-count" type="number" inputmode="numeric" min="1" max="50" step="1" class="input" value="3" required />
-              <p class="field__hint">Ej. 3 productos</p>
+              <input id="combo-pick-count" type="number" inputmode="numeric" min="1" max="50" step="1" class="input" placeholder="Ej. 3" value="3" required />
             </div>
           </div>
 
@@ -1288,29 +1359,36 @@
             <p class="field__hint">Se aplica sobre el total del kit (empaque + productos elegidos)</p>
           </div>
 
-          <div class="field">
-            <label for="combo-fixed-items" class="field__label">Ítems fijos incluidos</label>
-            <input
-              id="combo-fixed-items"
-              type="text"
-              class="input"
-              placeholder="Ej. Incluye caja de regalo + tarjeta personalizada"
-              maxlength="240"
-            />
-          </div>
+          <details id="combo-advanced-details" class="combo-advanced-details">
+            <summary>
+              <span>Opciones avanzadas (opcional)</span>
+            </summary>
+            <div class="combo-advanced-details__body stack">
+              <div class="field">
+                <label for="combo-fixed-items" class="field__label">Ítems fijos incluidos</label>
+                <input
+                  id="combo-fixed-items"
+                  type="text"
+                  class="input"
+                  placeholder="Ej. Incluye caja de regalo + tarjeta personalizada"
+                  maxlength="240"
+                />
+              </div>
 
-          <div class="field">
-            <label for="combo-package-limit" class="field__label">Tope de empaques disponibles (opcional)</label>
-            <input
-              id="combo-package-limit"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              step="1"
-              class="input"
-              placeholder="Déjalo vacío si solo depende del stock de productos"
-            />
-          </div>
+              <div class="field">
+                <label for="combo-package-limit" class="field__label">Tope de empaques disponibles (opcional)</label>
+                <input
+                  id="combo-package-limit"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  class="input"
+                  placeholder="Déjalo vacío si solo depende del stock de productos"
+                />
+              </div>
+            </div>
+          </details>
 
           <div class="field">
             <span id="combo-eligible-label" class="field__label">Productos elegibles</span>
@@ -1351,11 +1429,13 @@
             <span>Combo visible en catálogo</span>
             <input type="checkbox" id="combo-active" checked />
           </label>
+        </form>
 
-          <button type="submit" id="btn-save-combo" class="btn btn--primary btn--full">
+        <div class="modal-foot">
+          <button type="submit" form="form-combo" id="btn-save-combo" class="btn btn--primary btn--full">
             Guardar combo
           </button>
-        </form>
+        </div>
       </div>
     </div>
 
