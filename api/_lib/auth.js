@@ -3,7 +3,23 @@ import crypto from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
 export const SESSION_COOKIE_NAME = 'tiendita_session';
+export const OAUTH_STATE_COOKIE_NAME = 'td_oauth_state';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 días
+const OAUTH_STATE_MAX_AGE_SECONDS = 600; // 10 minutos
+const DEFAULT_APP_URL = 'https://tiendita.nikofreelance.app';
+
+function appendSetCookie(res, cookieValue) {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) {
+    res.setHeader('Set-Cookie', cookieValue);
+    return;
+  }
+  if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, cookieValue]);
+    return;
+  }
+  res.setHeader('Set-Cookie', [String(existing), cookieValue]);
+}
 
 function getJwtSecretBytes() {
   loadLocalEnv();
@@ -136,7 +152,7 @@ export function setSessionCookie(res, token, req = null) {
   if (shouldUseSecureCookie(req)) {
     parts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookie(res, parts.join('; '));
 }
 
 /**
@@ -153,7 +169,65 @@ export function clearSessionCookie(res, req = null) {
   if (shouldUseSecureCookie(req)) {
     parts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookie(res, parts.join('; '));
+}
+
+/**
+ * Guarda el state CSRF de OAuth 2.0 en una cookie HttpOnly temporal (10 min).
+ */
+export function setOAuthStateCookie(res, state, req = null) {
+  const parts = [
+    `${OAUTH_STATE_COOKIE_NAME}=${encodeURIComponent(state)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${OAUTH_STATE_MAX_AGE_SECONDS}`,
+  ];
+  if (shouldUseSecureCookie(req)) {
+    parts.push('Secure');
+  }
+  appendSetCookie(res, parts.join('; '));
+}
+
+/**
+ * Limpia la cookie temporal del state CSRF de OAuth 2.0.
+ */
+export function clearOAuthStateCookie(res, req = null) {
+  const parts = [
+    `${OAUTH_STATE_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (shouldUseSecureCookie(req)) {
+    parts.push('Secure');
+  }
+  appendSetCookie(res, parts.join('; '));
+}
+
+/**
+ * Resuelve la URL base para callbacks OAuth (permite pruebas locales en localhost:3000).
+ */
+export function resolveOAuthBaseUrl(req = null) {
+  loadLocalEnv();
+  const rawHost = String(
+    req?.headers?.['x-forwarded-host'] || req?.headers?.host || ''
+  )
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
+  if (rawHost === 'localhost:3000' || rawHost === '127.0.0.1:3000') {
+    return `http://${rawHost}`;
+  }
+
+  const configured = String(process.env.APP_URL || '').trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, '');
+  }
+
+  return DEFAULT_APP_URL;
 }
 
 /**

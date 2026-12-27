@@ -5,6 +5,8 @@ import passwordHandler from '../_handlers/auth/password.js';
 import setPasswordHandler from '../_handlers/auth/set-password.js';
 import meHandler from '../_handlers/auth/me.js';
 import logoutHandler from '../_handlers/auth/logout.js';
+import googleHandler from '../_handlers/auth/google.js';
+import googleCallbackHandler from '../_handlers/auth/google-callback.js';
 
 const ROUTES = {
   'magic-link': magicLinkHandler,
@@ -13,6 +15,8 @@ const ROUTES = {
   'set-password': setPasswordHandler,
   me: meHandler,
   logout: logoutHandler,
+  google: googleHandler,
+  'google-callback': googleCallbackHandler,
 };
 
 function resolveAction(req) {

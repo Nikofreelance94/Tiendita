@@ -1,4 +1,4 @@
-// Tiendita — Lógica de autenticación (Enlace Mágico + Correo y Contraseña)
+// Tiendita — Lógica de autenticación (Google + Enlace Mágico + Correo y Contraseña)
 
 import { mountBrandIntro, showSuccessFeedback } from './lottiePlayer.js';
 
@@ -8,10 +8,35 @@ if (loginBrandIntroEl) {
 }
 
 const feedbackEl = document.getElementById('auth-feedback');
+const googleLoginBtn = document.getElementById('google-login-btn');
+const googleLoginLabel = document.getElementById('google-login-label');
+const webviewNoticeEl = document.getElementById('webview-notice');
+const copyLoginLinkBtn = document.getElementById('copy-login-link-btn');
+
 const tabMagic = document.getElementById('tab-magic');
 const tabPassword = document.getElementById('tab-password');
 const panelMagic = document.getElementById('panel-magic');
 const panelPassword = document.getElementById('panel-password');
+
+const SOCIAL_WEBVIEW_RE =
+  /Instagram|FBAN|FBAV|FB_IAB|TikTok|BytedanceWebview|musical_ly|LinkedInApp|Line\//i;
+
+const URL_ERROR_MESSAGES = {
+  google_cancelled:
+    'Cancelaste el ingreso con Google. Puedes intentarlo de nuevo o entrar con tu correo.',
+  google_unverified:
+    'Tu cuenta de Google necesita tener el correo verificado para continuar.',
+  google_unavailable:
+    'El ingreso con Google no está disponible en este momento. Puedes ingresar con tu correo.',
+  google_failed:
+    'No pudimos completar el ingreso con Google. Intenta de nuevo o entra con tu correo.',
+  enlace_expirado:
+    'Tu enlace mágico expiró o ya fue utilizado. Solicita uno nuevo.',
+  enlace_invalido:
+    'El enlace de acceso no es válido. Solicita uno nuevo.',
+  error_verificacion:
+    'Ocurrió un problema verificando tu acceso. Intenta nuevamente.',
+};
 
 const magicEmailInput = document.getElementById('magic-email');
 const magicSubmitBtn = document.getElementById('magic-submit');
@@ -66,21 +91,92 @@ pwModeToggle.addEventListener('click', () => {
   updatePasswordModeUI();
 });
 
-// Leer errores de redirección de /api/auth/verify
+// Detector de navegadores internos de redes sociales (evita 403 disallowed_useragent de Google)
+const isSocialWebView = SOCIAL_WEBVIEW_RE.test(navigator.userAgent || '');
+if (isSocialWebView) {
+  if (googleLoginBtn) {
+    googleLoginBtn.classList.add('hidden');
+  }
+  if (webviewNoticeEl) {
+    webviewNoticeEl.classList.remove('hidden');
+  }
+}
+
+async function copyTextWithFallback(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(textarea);
+  if (!ok) {
+    throw new Error('No se pudo copiar');
+  }
+}
+
+if (copyLoginLinkBtn) {
+  let copyTimerId = null;
+  copyLoginLinkBtn.addEventListener('click', async () => {
+    const loginUrl = `${window.location.origin}/login`;
+    try {
+      await copyTextWithFallback(loginUrl);
+      copyLoginLinkBtn.textContent = '¡Enlace copiado!';
+      clearTimeout(copyTimerId);
+      copyTimerId = setTimeout(() => {
+        copyLoginLinkBtn.textContent = 'Copiar enlace';
+      }, 2500);
+    } catch {
+      showFeedback(
+        'No pudimos copiar el enlace automáticamente. Puedes copiar la dirección desde arriba y abrirla en Chrome o Safari.',
+        'info'
+      );
+    }
+  });
+}
+
+function resetGoogleButton() {
+  if (!googleLoginBtn) return;
+  googleLoginBtn.disabled = false;
+  if (googleLoginLabel) {
+    googleLoginLabel.textContent = 'Continuar con Google';
+  }
+}
+
+if (googleLoginBtn) {
+  googleLoginBtn.addEventListener('click', () => {
+    clearFeedback();
+    googleLoginBtn.disabled = true;
+    if (googleLoginLabel) {
+      googleLoginLabel.textContent = 'Conectando con Google...';
+    }
+    window.location.href = '/api/auth/google';
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      resetGoogleButton();
+    }
+  });
+}
+
+// Leer errores de redirección (Google y Enlace Mágico) y limpiar ?error= de la URL
 const params = new URLSearchParams(window.location.search);
 const urlError = params.get('error');
-if (urlError === 'enlace_expirado') {
-  showFeedback(
-    'Tu enlace mágico expiró o ya fue utilizado. Solicita uno nuevo.',
-    'error'
-  );
-} else if (urlError === 'enlace_invalido') {
-  showFeedback('El enlace de acceso no es válido. Solicita uno nuevo.', 'error');
-} else if (urlError === 'error_verificacion') {
-  showFeedback(
-    'Ocurrió un problema verificando tu acceso. Intenta nuevamente.',
-    'error'
-  );
+if (urlError && URL_ERROR_MESSAGES[urlError]) {
+  showFeedback(URL_ERROR_MESSAGES[urlError], 'error');
+}
+if (params.has('error')) {
+  params.delete('error');
+  const nextQuery = params.toString();
+  const cleanUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
+  window.history.replaceState({}, document.title, cleanUrl);
 }
 
 // Redirigir si ya existe sesión activa

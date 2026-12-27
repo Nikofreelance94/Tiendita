@@ -52,8 +52,8 @@ export default async function handler(req, res) {
         const hasPassword = Boolean(String(existing[0].password_hash || '').trim());
         return sendJson(res, 409, {
           error: hasPassword
-            ? 'Ya existe una cuenta con este correo. Inicia sesión o usa el Enlace Mágico.'
-            : 'Esta cuenta no tiene contraseña configurada todavía. Ingresa con Enlace Mágico para establecer una.',
+            ? 'Ya existe una cuenta con este correo. Inicia sesión, usa Google o pide un Enlace Mágico.'
+            : 'Esta cuenta fue creada con Google o enlace mágico. Ingresa con Google o pide un enlace a tu correo para entrar.',
         });
       }
 
@@ -102,7 +102,7 @@ export default async function handler(req, res) {
     if (!storedHash) {
       return sendJson(res, 401, {
         error:
-          'Esta cuenta no tiene contraseña configurada todavía. Ingresa con Enlace Mágico para establecer una.',
+          'Esta cuenta fue creada con Google o enlace mágico. Ingresa con Google o pide un enlace a tu correo para entrar.',
       });
     }
 
