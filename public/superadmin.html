@@ -68,6 +68,21 @@
         font-weight: 700;
         font-size: 0.8rem;
       }
+      .sa-key-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .sa-pw-row {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+      }
+      .sa-pw-row .input {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
     </style>
   </head>
   <body>
@@ -154,8 +169,18 @@
             </div>
           </article>
 
-          <!-- Tabla de tiendas -->
-          <article class="card">
+          <!-- Navegación interna de Super-Admin -->
+          <div id="sa-tabs" class="admin-tabs" role="tablist" aria-label="Secciones de Super-Admin" style="margin-bottom: 0;">
+            <button type="button" class="admin-tab is-active" data-sa-tab="stores" role="tab" aria-selected="true">
+              🏪 Tiendas registradas
+            </button>
+            <button type="button" class="admin-tab" data-sa-tab="bot-ai" role="tab" aria-selected="false">
+              🤖 Asistente y llaves IA
+            </button>
+          </div>
+
+          <!-- Sección 1: Tabla de tiendas -->
+          <article id="sa-section-stores" class="card">
             <div class="catalog-block-head" style="margin-bottom: 10px;">
               <div>
                 <h2 class="section-title">Tiendas registradas</h2>
@@ -186,6 +211,42 @@
                   </tr>
                 </thead>
                 <tbody id="sa-stores-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Sección 2: Asistente y llaves IA -->
+          <article id="sa-section-bot-ai" class="card hidden">
+            <div class="catalog-block-head" style="margin-bottom: 10px;">
+              <div>
+                <h2 class="section-title">Asistente y llaves IA</h2>
+                <p class="section-desc" style="margin-bottom: 0;">
+                  Controla el modo de IA, el límite de prueba y las llaves personales cifradas con AES-256-GCM por tienda.
+                </p>
+              </div>
+              <input
+                id="sa-bot-search"
+                type="search"
+                class="input"
+                style="max-width: 280px; min-height: 38px;"
+                placeholder="Buscar tienda o correo..."
+              />
+            </div>
+
+            <div class="sa-table-wrap">
+              <table class="sa-table">
+                <thead>
+                  <tr>
+                    <th>Tienda</th>
+                    <th>Dueño</th>
+                    <th>Asistente</th>
+                    <th>Modo IA</th>
+                    <th>Consumo</th>
+                    <th>Llave</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="sa-bot-tbody"></tbody>
               </table>
             </div>
           </article>
@@ -238,6 +299,105 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal de gestión de IA y llaves cifradas por tienda -->
+    <div id="sa-modal-bot-ai" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sa-modal-bot-title">
+      <div class="modal-panel modal-panel--sheet" style="max-width: 540px;">
+        <div class="modal-head">
+          <div>
+            <h3 id="sa-modal-bot-title">Gestionar IA del asistente</h3>
+            <p id="sa-bot-modal-store-label" class="field__hint" style="margin: 2px 0 0;"></p>
+          </div>
+          <button type="button" id="sa-btn-close-bot" class="icon-btn" aria-label="Cerrar modal">✕</button>
+        </div>
+
+        <form id="sa-form-bot-ai" class="modal-body stack" novalidate>
+          <div id="sa-bot-error" class="alert alert--error hidden" role="alert"></div>
+          <div id="sa-bot-test-feedback" class="alert hidden" role="status"></div>
+
+          <div class="field">
+            <label for="sa-bot-mode" class="field__label">Modo de IA</label>
+            <select id="sa-bot-mode" class="select">
+              <option value="trial_10">trial_10 (Prueba gratuita 10 respuestas)</option>
+              <option value="byok_gemini">byok_gemini (Llave personal Gemini)</option>
+              <option value="byok_openai">byok_openai (Llave personal OpenAI)</option>
+              <option value="managed_plan">managed_plan (Plan gestionado por Tiendita)</option>
+            </select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="sa-bot-provider" class="field__label">Proveedor</label>
+              <select id="sa-bot-provider" class="select">
+                <option value="gemini">gemini</option>
+                <option value="openai">openai</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sa-bot-model" class="field__label">Modelo</label>
+              <input
+                id="sa-bot-model"
+                type="text"
+                class="input"
+                maxlength="80"
+                placeholder="gemini-2.5-flash"
+              />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="sa-bot-trial-limit" class="field__label">Límite de prueba (trial_limit)</label>
+              <input id="sa-bot-trial-limit" type="number" min="0" max="10000" step="1" class="input" />
+            </div>
+            <div class="field">
+              <label for="sa-bot-trial-used" class="field__label">Usadas (trial_used)</label>
+              <div class="sa-pw-row">
+                <input id="sa-bot-trial-used" type="number" min="0" max="10000" step="1" class="input" />
+                <button type="button" id="sa-btn-reset-trial" class="btn btn--secondary btn--sm" title="Reiniciar a 0">
+                  A 0
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sa-bot-apikey" class="field__label">Llave API personal del cliente</label>
+            <div class="sa-pw-row">
+              <input
+                id="sa-bot-apikey"
+                type="password"
+                class="input"
+                autocomplete="new-password"
+                placeholder="Pega aquí la llave API del cliente"
+              />
+              <button type="button" id="sa-btn-toggle-key" class="btn btn--secondary btn--sm">
+                Ver
+              </button>
+            </div>
+            <p id="sa-bot-key-hint" class="field__hint"></p>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" id="sa-btn-test-key" class="btn btn--secondary btn--sm">
+              Probar llave antes de guardar
+            </button>
+            <button type="button" id="sa-btn-revoke-key" class="btn btn--danger-outline btn--sm">
+              Revocar llave y volver a prueba
+            </button>
+          </div>
+        </form>
+
+        <div class="modal-foot" style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+          <button type="button" id="sa-btn-cancel-bot" class="btn btn--secondary btn--sm">
+            Cancelar
+          </button>
+          <button type="submit" form="sa-form-bot-ai" id="sa-btn-save-bot" class="btn btn--primary btn--sm">
+            Guardar configuración cifrada
+          </button>
+        </div>
       </div>
     </div>
 

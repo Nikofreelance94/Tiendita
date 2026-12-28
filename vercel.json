@@ -69,6 +69,10 @@
       "destination": "/api/orders/list"
     },
     {
+      "source": "/api/superadmin",
+      "destination": "/api/superadmin/index"
+    },
+    {
       "source": "/",
       "destination": "/index.html"
     },

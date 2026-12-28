@@ -288,11 +288,40 @@
         <!-- Vista Dashboard de tienda seleccionada -->
         <section id="view-dashboard" class="hidden">
           <!-- ====================================================
-               PESTAÑA 1 (APP NAV): PEDIDOS (FASE 4)
+               PESTAÑA 1 (APP NAV): PEDIDOS + ASISTENTE
                ==================================================== -->
           <div id="nav-view-orders" class="catalog-stack hidden">
-            <!-- Bloque KPIs y Rango de Fechas -->
-            <article class="card" aria-labelledby="orders-dashboard-title">
+            <!-- Subpestañas superiores de Pedidos (misma estética que Catálogo) -->
+            <div id="orders-subtabs" class="catalog-subtabs" role="tablist" aria-label="Subsecciones de pedidos">
+              <button
+                type="button"
+                class="catalog-subtab is-active"
+                data-orders-tab="orders"
+                role="tab"
+                aria-selected="true"
+                aria-controls="orders-panel-inbox"
+              >
+                Pedidos (<span id="tab-count-orders">0</span>)
+              </button>
+              <button
+                type="button"
+                class="catalog-subtab"
+                data-orders-tab="assistant"
+                role="tab"
+                aria-selected="false"
+                aria-controls="orders-panel-assistant"
+              >
+                <span class="subtab-with-dot">
+                  <span>Asistente</span>
+                  <span id="assistant-status-dot" class="status-dot" aria-hidden="true"></span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Subpestaña 1 (activa por defecto): Pedidos -->
+            <div id="orders-panel-inbox" class="catalog-stack" role="tabpanel">
+              <!-- Bloque KPIs y Rango de Fechas -->
+              <article class="card" aria-labelledby="orders-dashboard-title">
               <div class="orders-toolbar">
                 <div>
                   <h1 id="orders-dashboard-title" class="section-title">Pedidos y resumen operativo</h1>
@@ -389,6 +418,240 @@
 
               <div id="orders-list" class="orders-list"></div>
             </article>
+            </div>
+
+            <!-- Subpestaña 2: Asistente inteligente -->
+            <div id="orders-panel-assistant" class="catalog-stack hidden" role="tabpanel">
+              <!-- Tarjeta de estado y cupo -->
+              <article class="card bot-status-card" aria-labelledby="bot-status-title">
+                <div class="bot-status-head">
+                  <div>
+                    <h1 id="bot-status-title" class="section-title">Asistente de tu tienda</h1>
+                    <p class="section-desc" style="margin-bottom: 0;">
+                      Responde dudas de tus clientes usando tu catálogo real, precios y unidades disponibles.
+                    </p>
+                  </div>
+                  <label class="bot-toggle" for="bot-enabled-toggle">
+                    <span id="bot-enabled-label" class="bot-toggle__label">Pausado</span>
+                    <input type="checkbox" id="bot-enabled-toggle" class="bot-toggle__input" />
+                    <span class="bot-toggle__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <div id="bot-quota-box" class="bot-quota-box">
+                  <div id="bot-quota-trial-wrap" class="bot-quota-trial">
+                    <div class="bot-quota-trial__top">
+                      <span id="bot-quota-trial-text" class="bot-quota-trial__text">
+                        Prueba gratuita: 0 de 10 respuestas inteligentes usadas
+                      </span>
+                    </div>
+                    <div class="quota-bar bot-quota-bar" aria-hidden="true">
+                      <div id="bot-quota-bar-fill" class="quota-bar__fill" style="width: 0%;"></div>
+                    </div>
+                    <p id="bot-quota-exhausted-note" class="bot-note-calm hidden">
+                      Ya completaste tus respuestas inteligentes de prueba. Tu asistente sigue respondiendo con el menú automático (horarios, medios de pago y catálogo) y puedes solicitar más respuestas cuando quieras.
+                    </p>
+                  </div>
+
+                  <div id="bot-quota-personal-ok" class="bot-personal-badge hidden">
+                    <span class="status-dot is-on" aria-hidden="true"></span>
+                    <span>Asistente activo con tu cuenta personal</span>
+                  </div>
+
+                  <div id="bot-quota-personal-warn" class="bot-note-warm hidden">
+                    Tu cuenta externa de respuestas necesita revisión en este momento. Mientras tanto, tu asistente sigue atendiendo con el menú automático (horarios, medios de pago y catálogo). Escríbenos a soporte para ayudarte.
+                  </div>
+
+                  <div class="bot-quota-actions">
+                    <a
+                      id="btn-bot-request-more"
+                      href="#"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn btn--secondary btn--sm"
+                    >
+                      Solicitar más respuestas
+                    </a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Formulario de configuración (Bloque 1 + Bloque 2) -->
+              <form id="form-bot-settings" class="catalog-stack" novalidate>
+                <div id="bot-settings-error" class="alert alert--error hidden" role="alert"></div>
+
+                <!-- Bloque 1: Identidad y atención (abierto por defecto) -->
+                <details id="bot-acc-identity" class="bot-accordion" open>
+                  <summary class="bot-accordion__summary">
+                    <span>1. Identidad y atención</span>
+                  </summary>
+                  <div class="bot-accordion__body stack">
+                    <div class="field">
+                      <label for="bot-assistant-name" class="field__label">Nombre del asistente</label>
+                      <input
+                        id="bot-assistant-name"
+                        type="text"
+                        class="input"
+                        maxlength="60"
+                        placeholder="Ej. Sofía de Arandamor"
+                      />
+                    </div>
+
+                    <div class="field">
+                      <span class="field__label">Tono de respuesta</span>
+                      <div id="bot-tone-selector" class="bot-choice-row" role="radiogroup" aria-label="Tono de respuesta">
+                        <button type="button" class="bot-choice-btn is-selected" data-bot-tone="cercano" role="radio" aria-checked="true">
+                          Cercano
+                        </button>
+                        <button type="button" class="bot-choice-btn" data-bot-tone="directo" role="radio" aria-checked="false">
+                          Directo
+                        </button>
+                        <button type="button" class="bot-choice-btn" data-bot-tone="formal" role="radio" aria-checked="false">
+                          Formal
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="bot-welcome-message" class="field__label">Mensaje de bienvenida</label>
+                      <textarea
+                        id="bot-welcome-message"
+                        class="textarea"
+                        rows="3"
+                        maxlength="300"
+                        placeholder="Ej. ¡Hola! Qué alegría saludarte. Aquí puedes ver nuestros productos disponibles."
+                      ></textarea>
+                    </div>
+
+                    <div class="field">
+                      <span class="field__label">Pausa automática al atender tú mismo</span>
+                      <div id="bot-pause-selector" class="bot-choice-row" role="radiogroup" aria-label="Pausa automática">
+                        <button type="button" class="bot-choice-btn" data-bot-pause="15" role="radio" aria-checked="false">
+                          15 min
+                        </button>
+                        <button type="button" class="bot-choice-btn is-selected" data-bot-pause="30" role="radio" aria-checked="true">
+                          30 min
+                        </button>
+                        <button type="button" class="bot-choice-btn" data-bot-pause="60" role="radio" aria-checked="false">
+                          60 min
+                        </button>
+                      </div>
+                      <p class="field__hint">
+                        Cuando respondas manualmente desde tu WhatsApp, el asistente hará una pausa durante este tiempo.
+                      </p>
+                    </div>
+                  </div>
+                </details>
+
+                <!-- Bloque 2: Conocimiento del negocio (plegado por defecto) -->
+                <details id="bot-acc-knowledge" class="bot-accordion">
+                  <summary class="bot-accordion__summary">
+                    <span>2. Conocimiento del negocio</span>
+                  </summary>
+                  <div class="bot-accordion__body stack">
+                    <div class="field">
+                      <label for="bot-business-hours" class="field__label">Horarios de atención</label>
+                      <input
+                        id="bot-business-hours"
+                        type="text"
+                        class="input"
+                        maxlength="250"
+                        placeholder="Ej. Lunes a sábado de 9:00 a. m. a 6:00 p. m."
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label for="bot-out-of-hours" class="field__label">Mensaje fuera de horario</label>
+                      <textarea
+                        id="bot-out-of-hours"
+                        class="textarea"
+                        rows="2"
+                        maxlength="250"
+                        placeholder="Ej. En este momento estamos descansando, pero puedes dejar tu pedido listo en el catálogo."
+                      ></textarea>
+                    </div>
+
+                    <div class="field">
+                      <label for="bot-shipping-info" class="field__label">Envíos y entregas</label>
+                      <textarea
+                        id="bot-shipping-info"
+                        class="textarea"
+                        rows="3"
+                        maxlength="400"
+                        placeholder="Ej. Envíos en Bogotá el mismo día si pides antes de las 3:00 p. m. También entregas en punto físico."
+                      ></textarea>
+                    </div>
+
+                    <div class="field">
+                      <div class="field__label-row">
+                        <span class="field__label">Preguntas frecuentes (hasta 5)</span>
+                        <span id="bot-faq-count" class="field__hint tabular-nums">0 / 5</span>
+                      </div>
+                      <div id="bot-faq-list" class="bot-faq-list"></div>
+                      <button type="button" id="btn-bot-add-faq" class="btn btn--secondary btn--sm" style="width: fit-content;">
+                        + Agregar pregunta
+                      </button>
+                    </div>
+
+                    <div class="bot-catalog-sync-note">
+                      Tus productos, precios, descripciones, combos, unidades disponibles y medios de pago se leen solos desde tu catálogo. No tienes que volver a escribirlos aquí.
+                    </div>
+                  </div>
+                </details>
+
+                <button type="submit" id="btn-bot-save" class="btn btn--primary btn--full">
+                  Guardar configuración
+                </button>
+              </form>
+
+              <!-- Bloque 3: Simulador en vivo "Probar mi asistente" -->
+              <article class="card bot-sim-card" aria-labelledby="bot-sim-title">
+                <div class="bot-sim-head">
+                  <div>
+                    <h2 id="bot-sim-title" class="section-title" style="font-size: 1.18rem;">
+                      Probar mi asistente
+                    </h2>
+                    <p class="field__hint" style="margin: 2px 0 0;">
+                      Los botones rápidos no gastan tus respuestas gratuitas; solo cuentan las preguntas abiertas.
+                    </p>
+                  </div>
+                  <button type="button" id="btn-bot-sim-reset" class="btn btn--ghost btn--sm">
+                    Reiniciar chat
+                  </button>
+                </div>
+
+                <div id="bot-unsaved-hint" class="bot-unsaved-hint hidden" role="status">
+                  <span>Tienes cambios sin guardar. Guárdalos para probarlos aquí.</span>
+                  <button type="button" id="btn-bot-save-inline" class="btn btn--secondary btn--sm">
+                    Guardar ahora
+                  </button>
+                </div>
+
+                <div id="bot-quick-actions" class="bot-quick-actions" aria-label="Acciones rápidas de prueba">
+                  <button type="button" class="bot-quick-pill" data-quick-action="ver_catalogo">Ver catálogo</button>
+                  <button type="button" class="bot-quick-pill" data-quick-action="medios_pago">Medios de pago</button>
+                  <button type="button" class="bot-quick-pill" data-quick-action="horarios">Horarios</button>
+                  <button type="button" class="bot-quick-pill" data-quick-action="hablar_humano">Hablar con alguien</button>
+                </div>
+
+                <div id="bot-chat-messages" class="bot-chat-box" aria-live="polite"></div>
+
+                <form id="bot-sim-form" class="bot-sim-input-bar" novalidate>
+                  <label for="bot-sim-input" class="sr-only">Escribe un mensaje de prueba</label>
+                  <input
+                    id="bot-sim-input"
+                    type="text"
+                    class="input bot-sim-input"
+                    maxlength="500"
+                    placeholder="Escribe como si fueras un cliente..."
+                    autocomplete="off"
+                  />
+                  <button type="submit" id="btn-bot-sim-send" class="btn btn--primary btn--sm bot-sim-send">
+                    Enviar
+                  </button>
+                </form>
+              </article>
+            </div>
           </div>
 
           <!-- ====================================================

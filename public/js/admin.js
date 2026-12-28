@@ -1,6 +1,7 @@
 import { createBrandStudio } from './brandOnboarding.js';
 import { createCatalogManager } from './adminCatalog.js';
 import { createOrdersManager } from './adminOrders.js';
+import { createAssistantManager } from './adminAssistant.js';
 import { createGraphicsStudio } from './adminGraphics.js';
 import { hydrateIcons } from './iconLoader.js';
 import {
@@ -90,6 +91,37 @@ const errCreateName = document.getElementById('err-create-name');
 const errCreateSlug = document.getElementById('err-create-slug');
 const errCreateWhatsapp = document.getElementById('err-create-whatsapp');
 const errCreatePayments = document.getElementById('err-create-payments');
+
+// Subpestañas dentro de Pedidos (Pedidos vs Asistente)
+const ordersSubtabButtons = Array.from(
+  document.querySelectorAll('#orders-subtabs [data-orders-tab]')
+);
+const ordersPanels = {
+  orders: document.getElementById('orders-panel-inbox'),
+  assistant: document.getElementById('orders-panel-assistant'),
+};
+
+function setActiveOrdersSubtab(tabKey) {
+  if (!ordersPanels[tabKey]) return;
+  for (const btn of ordersSubtabButtons) {
+    const isSelected = btn.dataset.ordersTab === tabKey;
+    btn.classList.toggle('is-active', isSelected);
+    btn.setAttribute('aria-selected', String(isSelected));
+  }
+  for (const [key, panel] of Object.entries(ordersPanels)) {
+    if (panel) panel.classList.toggle('hidden', key !== tabKey);
+  }
+}
+
+for (const btn of ordersSubtabButtons) {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.ordersTab;
+    setActiveOrdersSubtab(key);
+    if (key === 'assistant') {
+      assistantManager.reload();
+    }
+  });
+}
 
 // Sub-secciones dentro de la pestaña Marca
 const adminTabButtons = Array.from(document.querySelectorAll('.admin-tab'));
@@ -365,6 +397,10 @@ const graphicsStudio = createGraphicsStudio({
   },
 });
 
+const assistantManager = createAssistantManager({
+  showToast,
+});
+
 const ordersManager = createOrdersManager({
   showToast,
   async onInventoryChanged() {
@@ -568,6 +604,7 @@ function selectStore(storeId, { initialNav } = {}) {
   brandStudio.loadStore(store);
   catalogManager.loadStore(store);
   ordersManager.loadStore(store);
+  assistantManager.loadStore(store);
   graphicsStudio.loadStore(store);
 
   viewLoading.classList.add('hidden');

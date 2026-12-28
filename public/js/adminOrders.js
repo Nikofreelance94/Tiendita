@@ -78,6 +78,7 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
   );
   const ordersListEl = document.getElementById('orders-list');
   const navPendingBadge = document.getElementById('nav-pending-badge');
+  const tabCountOrders = document.getElementById('tab-count-orders');
   const btnExportCsvDetail = document.getElementById('btn-export-csv-detail');
   const btnExportCsvSummary = document.getElementById('btn-export-csv-summary');
 
@@ -242,6 +243,9 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
     if (navPendingBadge) {
       navPendingBadge.textContent = String(counts.pending);
       navPendingBadge.classList.toggle('hidden', counts.pending <= 0);
+    }
+    if (tabCountOrders) {
+      tabCountOrders.textContent = String(total);
     }
   }
 

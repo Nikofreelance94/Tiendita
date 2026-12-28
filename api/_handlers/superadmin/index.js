@@ -1,8 +1,8 @@
-import { loadLocalEnv } from '../_lib/env.js';
-import { getDb } from '../_lib/db.js';
-import { getSession, readJsonBody, sendJson, verifyCsrfOrigin } from '../_lib/auth.js';
-import { getQueryParam, isUuid } from '../_lib/storeAccess.js';
-import { deleteStoreCompletely } from '../_lib/deleteStore.js';
+import { loadLocalEnv } from '../../_lib/env.js';
+import { getDb } from '../../_lib/db.js';
+import { getSession, readJsonBody, sendJson, verifyCsrfOrigin } from '../../_lib/auth.js';
+import { getQueryParam, isUuid } from '../../_lib/storeAccess.js';
+import { deleteStoreCompletely } from '../../_lib/deleteStore.js';
 
 const PLAN_DEFAULTS = {
   free: { max_products: 30, daily_ai_limit: 3 },
