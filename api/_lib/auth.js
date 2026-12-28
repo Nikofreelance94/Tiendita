@@ -207,19 +207,25 @@ export function clearOAuthStateCookie(res, req = null) {
 }
 
 /**
- * Resuelve la URL base para callbacks OAuth (permite pruebas locales en localhost:3000).
+ * Resuelve la URL base para callbacks OAuth.
+ * En producción usa SIEMPRE APP_URL fijo (con fallback al dominio oficial).
+ * Solo permite http://localhost:3000 cuando VERCEL_ENV !== 'production'.
  */
 export function resolveOAuthBaseUrl(req = null) {
   loadLocalEnv();
-  const rawHost = String(
-    req?.headers?.['x-forwarded-host'] || req?.headers?.host || ''
-  )
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
+  const isProd = process.env.VERCEL_ENV === 'production';
 
-  if (rawHost === 'localhost:3000' || rawHost === '127.0.0.1:3000') {
-    return `http://${rawHost}`;
+  if (!isProd) {
+    const rawHost = String(
+      req?.headers?.['x-forwarded-host'] || req?.headers?.host || ''
+    )
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+
+    if (rawHost === 'localhost:3000' || rawHost === '127.0.0.1:3000') {
+      return `http://${rawHost}`;
+    }
   }
 
   const configured = String(process.env.APP_URL || '').trim();
@@ -228,6 +234,91 @@ export function resolveOAuthBaseUrl(req = null) {
   }
 
   return DEFAULT_APP_URL;
+}
+
+function getAllowedCsrfOrigins(req) {
+  loadLocalEnv();
+  const allowed = new Set();
+
+  const addOrigin = (urlStr) => {
+    try {
+      const u = new URL(urlStr);
+      allowed.add(u.origin.toLowerCase());
+    } catch {
+      // Ignorar URL inválida
+    }
+  };
+
+  addOrigin(DEFAULT_APP_URL);
+  const appUrl = String(process.env.APP_URL || '').trim();
+  if (appUrl) addOrigin(appUrl);
+
+  // Permitir despliegues de Preview en Vercel (sin debilitar producción)
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL) {
+    addOrigin(`https://${String(process.env.VERCEL_URL).trim()}`);
+  }
+
+  // Permitir localhost solo fuera de producción
+  if (process.env.VERCEL_ENV !== 'production') {
+    allowed.add('http://localhost:3000');
+    allowed.add('http://127.0.0.1:3000');
+    const reqHost = String(
+      req?.headers?.['x-forwarded-host'] || req?.headers?.host || ''
+    )
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (reqHost && isLocalhostHost(reqHost)) {
+      allowed.add(`http://${reqHost}`);
+      allowed.add(`https://${reqHost}`);
+    }
+  }
+
+  return allowed;
+}
+
+/**
+ * Protección CSRF basada en validación de Origin / Referer para endpoints
+ * mutantes (POST, PUT, PATCH, DELETE) autenticados por cookie.
+ * Devuelve true si la petición es válida; si falla, responde 403 y devuelve false.
+ */
+export function verifyCsrfOrigin(req, res) {
+  const method = String(req?.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return true;
+  }
+
+  const fetchSite = String(req?.headers?.['sec-fetch-site'] || '').trim().toLowerCase();
+  if (fetchSite === 'cross-site') {
+    sendJson(res, 403, { error: 'Solicitud rechazada por validación de origen.' });
+    return false;
+  }
+
+  const allowedOrigins = getAllowedCsrfOrigins(req);
+  const rawOrigin = String(req?.headers?.origin || '').trim();
+  const rawReferer = String(req?.headers?.referer || '').trim();
+
+  let candidateOrigin = '';
+  if (rawOrigin) {
+    try {
+      candidateOrigin = new URL(rawOrigin).origin.toLowerCase();
+    } catch {
+      candidateOrigin = '';
+    }
+  } else if (rawReferer) {
+    try {
+      candidateOrigin = new URL(rawReferer).origin.toLowerCase();
+    } catch {
+      candidateOrigin = '';
+    }
+  }
+
+  if (!candidateOrigin || !allowedOrigins.has(candidateOrigin)) {
+    sendJson(res, 403, { error: 'Solicitud rechazada por validación de origen.' });
+    return false;
+  }
+
+  return true;
 }
 
 /**

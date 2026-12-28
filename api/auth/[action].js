@@ -7,6 +7,7 @@ import meHandler from '../_handlers/auth/me.js';
 import logoutHandler from '../_handlers/auth/logout.js';
 import googleHandler from '../_handlers/auth/google.js';
 import googleCallbackHandler from '../_handlers/auth/google-callback.js';
+import configHandler from '../_handlers/auth/config.js';
 
 const ROUTES = {
   'magic-link': magicLinkHandler,
@@ -17,6 +18,7 @@ const ROUTES = {
   logout: logoutHandler,
   google: googleHandler,
   'google-callback': googleCallbackHandler,
+  config: configHandler,
 };
 
 function resolveAction(req) {

@@ -2,37 +2,35 @@ import { withTransaction } from '../../_lib/db.js';
 import { readJsonBody, sendJson } from '../../_lib/auth.js';
 import { isUuid, requireOwnedStore } from '../../_lib/storeAccess.js';
 import { buildSkuBreakdownRows } from '../../_lib/skuBreakdown.js';
+import { postGoogleSheetsWebhook } from '../../_lib/webhookSecurity.js';
 
 /**
- * Envío asíncrono opcional a Google Apps Script (solo URLs https://script.google.com/)
- * con timeout de 4 segundos y try/catch para jamás trabar la confirmación del pedido.
+ * Envío asíncrono opcional a Google Apps Script con protección SSRF estricta
+ * (solo https://script.google.com/macros/s/..., redirect: 'manual', timeout 4000 ms).
  */
 async function dispatchOrderConfirmedWebhook({ webhookUrl, store, order, items }) {
   const cleanUrl = String(webhookUrl || '').trim();
-  if (!cleanUrl.startsWith('https://script.google.com/')) return;
+  if (!cleanUrl) return;
 
   const rows = buildSkuBreakdownRows({ order, items });
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
 
   try {
-    await fetch(cleanUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      redirect: 'follow',
-      signal: controller.signal,
-      body: JSON.stringify({
+    const result = await postGoogleSheetsWebhook(
+      cleanUrl,
+      {
         event: 'order.confirmed',
         store: { name: store.name, slug: store.slug },
         order_code: order.order_code,
         total_cop: order.total_cop,
         rows,
-      }),
-    });
+      },
+      4000
+    );
+    if (!result.ok) {
+      console.warn('[orders/confirm] Webhook Google Sheets rechazado/omitido:', result.status || result.error);
+    }
   } catch (err) {
     console.warn('[orders/confirm] Webhook Google Sheets omitido/timeout:', err?.message);
-  } finally {
-    clearTimeout(timer);
   }
 }
 

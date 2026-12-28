@@ -1,6 +1,6 @@
 import { loadLocalEnv } from '../_lib/env.js';
 import { getDb } from '../_lib/db.js';
-import { getSession, readJsonBody, sendJson } from '../_lib/auth.js';
+import { getSession, readJsonBody, sendJson, verifyCsrfOrigin } from '../_lib/auth.js';
 import { getQueryParam, isUuid } from '../_lib/storeAccess.js';
 import { deleteStoreCompletely } from '../_lib/deleteStore.js';
 
@@ -11,17 +11,17 @@ const PLAN_DEFAULTS = {
 
 async function requireSuperAdmin(req, res) {
   loadLocalEnv();
+  if (req.method !== 'GET' && !verifyCsrfOrigin(req, res)) {
+    return null;
+  }
+
   const session = await getSession(req);
   if (!session) {
     sendJson(res, 401, { error: 'Debes iniciar sesión.' });
     return null;
   }
 
-  if (session.role !== 'super_admin') {
-    sendJson(res, 403, { error: 'Acceso restringido solo a Super-Admin.' });
-    return null;
-  }
-
+  // Fuente de verdad: siempre verificar role = 'super_admin' en Neon, sin confiar solo en el JWT
   const sql = getDb();
   const rows = await sql`
     SELECT id, email, role
@@ -139,7 +139,11 @@ export default async function handler(req, res) {
           is_active = ${nextActive},
           plan = ${nextPlan},
           max_products = ${nextMaxProducts},
-          daily_ai_limit = ${nextDailyAiLimit}
+          daily_ai_limit = ${nextDailyAiLimit},
+          ai_credits = CASE
+            WHEN plan <> ${nextPlan} THEN ${nextDailyAiLimit}
+            ELSE LEAST(ai_credits, ${nextDailyAiLimit})
+          END
         WHERE id = ${storeId}
         RETURNING id, name, slug, plan, max_products, daily_ai_limit, is_active
       `;

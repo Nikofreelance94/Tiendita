@@ -1,24 +1,26 @@
 // Tiendita — Cargador ligero de íconos SVG inline con caché en memoria (currentColor)
 
-const ICON_MAP = {
+const ICON_MAP = Object.freeze({
   catalog: '/assets/icons/icon-catalog.svg',
   orders: '/assets/icons/icon-orders.svg',
   brand: '/assets/icons/icon-brand.svg',
   graphics: '/assets/icons/icon-graphics.svg',
   'share-link': '/assets/icons/icon-share-link.svg',
-};
+});
 
 const svgTextCache = new Map();
 const svgTemplateCache = new Map();
 
-function resolveIconUrl(nameOrPath) {
-  const key = String(nameOrPath || '').trim();
+/**
+ * Restringe estrictamente la carga a la lista blanca exacta de los 5 íconos oficiales.
+ */
+function resolveIconUrl(name) {
+  const key = String(name || '').trim();
   if (!key) return '';
-  if (ICON_MAP[key]) return ICON_MAP[key];
-  const shortKey = key.replace(/^\/?assets\/icons\//, '').replace(/^icon-/, '').replace(/\.svg$/i, '');
-  if (ICON_MAP[shortKey]) return ICON_MAP[shortKey];
-  if (key.startsWith('/')) return key;
-  return `/assets/icons/${key.endsWith('.svg') ? key : `${key}.svg`}`;
+  if (Object.prototype.hasOwnProperty.call(ICON_MAP, key)) {
+    return ICON_MAP[key];
+  }
+  return '';
 }
 
 function sanitizeSvgToTemplate(rawSvgText) {
@@ -30,13 +32,24 @@ function sanitizeSvgToTemplate(rawSvgText) {
     return null;
   }
 
-  // Eliminar <defs>/<style> e IDs de Illustrator para evitar colisiones entre íconos inline
-  svg.querySelectorAll('style, defs').forEach((el) => el.remove());
+  // Eliminar elementos potencialmente peligrosos y <defs>/<style>/IDs de Illustrator
+  svg
+    .querySelectorAll('script, foreignObject, iframe, object, embed, style, defs')
+    .forEach((el) => el.remove());
   svg.removeAttribute('id');
   svg.removeAttribute('data-name');
-  svg.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-  svg.querySelectorAll('[data-name]').forEach((el) => el.removeAttribute('data-name'));
-  svg.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+  svg.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const attrName = attr.name.toLowerCase();
+      const attrVal = String(attr.value || '').trim().toLowerCase();
+      if (attrName.startsWith('on') || attrVal.startsWith('javascript:')) {
+        el.removeAttribute(attr.name);
+      }
+    }
+    el.removeAttribute('id');
+    el.removeAttribute('data-name');
+    el.removeAttribute('class');
+  });
 
   // Garantizar herencia dinámica de color CSS (currentColor) en rellenos y trazos
   svg.setAttribute('fill', 'currentColor');

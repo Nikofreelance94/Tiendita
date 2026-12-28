@@ -33,12 +33,13 @@ export default async function handler(req, res) {
     const sql = getDb();
     const tokenHash = hashToken(rawToken);
 
-    // Consumo atómico de un solo uso verificando expiración
+    // Consumo atómico de un solo uso verificando used_at IS NULL y expiración (máx 15 min)
     const consumed = await sql`
       UPDATE magic_tokens
-      SET used = TRUE
+      SET used = TRUE, used_at = NOW()
       WHERE token_hash = ${tokenHash}
         AND used = FALSE
+        AND used_at IS NULL
         AND expires_at > NOW()
       RETURNING email
     `;
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
     const desiredRole = resolveRoleForEmail(email);
 
     const existing = await sql`
-      SELECT id, email, role
+      SELECT id, email, role, email_verified
       FROM users
       WHERE LOWER(email) = ${email}
       LIMIT 1
@@ -61,10 +62,10 @@ export default async function handler(req, res) {
     if (existing.length > 0) {
       const current = existing[0];
       const nextRole = desiredRole === 'super_admin' ? 'super_admin' : current.role;
-      if (current.role !== nextRole || current.email !== email) {
+      if (current.role !== nextRole || current.email !== email || current.email_verified !== true) {
         const updated = await sql`
           UPDATE users
-          SET role = ${nextRole}, email = ${email}
+          SET role = ${nextRole}, email = ${email}, email_verified = TRUE
           WHERE id = ${current.id}
           RETURNING id, email, role
         `;
@@ -74,8 +75,8 @@ export default async function handler(req, res) {
       }
     } else {
       const inserted = await sql`
-        INSERT INTO users (email, role)
-        VALUES (${email}, ${desiredRole})
+        INSERT INTO users (email, role, email_verified)
+        VALUES (${email}, ${desiredRole}, TRUE)
         RETURNING id, email, role
       `;
       user = inserted[0];

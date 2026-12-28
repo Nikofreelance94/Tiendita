@@ -496,7 +496,10 @@ export default async function handler(req, res) {
       }
 
       if (current.image_url && current.image_url !== nextImageUrl) {
-        await deleteBlobIfManaged(current.image_url);
+        await deleteBlobIfManaged(current.image_url, {
+          storeId: ctx.store.id,
+          userId: ctx.session.userId,
+        });
       }
 
       const [hydrated] = await hydrateCombos(ctx.sql, ctx.store.id, comboId);
@@ -535,7 +538,10 @@ export default async function handler(req, res) {
         return sendJson(res, 404, { error: 'Combo no encontrado.' });
       }
 
-      const deletedBlob = await deleteBlobIfManaged(deleted[0].image_url);
+      const deletedBlob = await deleteBlobIfManaged(deleted[0].image_url, {
+        storeId: ctx.store.id,
+        userId: ctx.session.userId,
+      });
       return sendJson(res, 200, { ok: true, id: deleted[0].id, deletedBlob });
     }
 

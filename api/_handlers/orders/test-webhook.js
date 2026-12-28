@@ -1,5 +1,9 @@
 import { readJsonBody, sendJson } from '../../_lib/auth.js';
 import { requireOwnedStore } from '../../_lib/storeAccess.js';
+import {
+  postGoogleSheetsWebhook,
+  validateGoogleSheetsWebhookUrl,
+} from '../../_lib/webhookSecurity.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -13,52 +17,51 @@ export default async function handler(req, res) {
     const ctx = await requireOwnedStore(req, res, storeId);
     if (!ctx) return;
 
-    const webhookUrl = String(body.webhook_url || '').trim();
-    if (!webhookUrl.startsWith('https://script.google.com/')) {
+    const rawUrl = String(body.webhook_url || '').trim();
+    const check = validateGoogleSheetsWebhookUrl(rawUrl);
+    if (!check.valid || !check.url) {
       return sendJson(res, 400, {
-        error: 'La URL debe empezar por https://script.google.com/ (Google Apps Script).',
+        error:
+          check.error ||
+          'La URL debe empezar por https://script.google.com/macros/s/... (Google Apps Script).',
       });
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-
     try {
-      const hookRes = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        redirect: 'follow',
-        signal: controller.signal,
-        body: JSON.stringify({ test: true }),
-      });
+      const result = await postGoogleSheetsWebhook(check.url, { test: true }, 4000);
 
-      const finalUrl = String(hookRes.url || '');
-      if (finalUrl.includes('accounts.google.com')) {
+      if (result.authRequired) {
         return sendJson(res, 502, {
           error:
             'Google pidió iniciar sesión. En Apps Script cambia el acceso de la implementación web a "Cualquier persona".',
         });
       }
 
-      if (!hookRes.ok) {
+      if (result.blockedRedirect) {
         return sendJson(res, 502, {
-          error: `Google Apps Script respondió con código HTTP ${hookRes.status}. Revisa tu implementación web.`,
+          error:
+            'La URL devolvió una redirección no reconocida. Verifica que sea una implementación web válida de Google Apps Script.',
+        });
+      }
+
+      if (!result.ok) {
+        return sendJson(res, 502, {
+          error: `Google Apps Script respondió con código HTTP ${result.status}. Revisa tu implementación web.`,
         });
       }
 
       return sendJson(res, 200, {
         ok: true,
-        message: 'Conexión exitosa con Google Sheets. Recuerda pulsar "Guardar configuración" para dejarla activa.',
+        message:
+          'Conexión exitosa con Google Sheets. Recuerda pulsar "Guardar configuración" para dejarla activa.',
       });
     } catch (netErr) {
       return sendJson(res, 502, {
         error:
-          netErr?.name === 'AbortError'
-            ? 'Google Apps Script tardó más de 5 segundos en responder.'
+          netErr?.name === 'AbortError' || netErr?.name === 'TimeoutError'
+            ? 'Google Apps Script tardó más de 4 segundos en responder.'
             : 'No se pudo conectar con la URL de Google Apps Script.',
       });
-    } finally {
-      clearTimeout(timer);
     }
   } catch (err) {
     console.error('[orders/test-webhook] Error:', err);

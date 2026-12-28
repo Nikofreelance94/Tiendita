@@ -133,10 +133,10 @@ export default async function handler(req, res) {
       .trim()
       .slice(0, 100);
 
-    // 3. Registro o vinculación unificada en Neon (cero duplicados)
+    // 3. Registro o vinculación unificada en Neon (cero duplicados + anti pre-account takeover)
     const sql = getDb();
     const existingRows = await sql`
-      SELECT id, email, role, google_id, full_name
+      SELECT id, email, role, google_id, full_name, password_hash, email_verified
       FROM users
       WHERE google_id = ${googleId} OR LOWER(email) = ${email}
       ORDER BY (google_id = ${googleId}) DESC
@@ -151,8 +151,15 @@ export default async function handler(req, res) {
       const needsGoogleId = !existing.google_id;
       const needsFullName =
         !String(existing.full_name || '').trim() && Boolean(fullName);
+      const needsEmailVerified = existing.email_verified !== true;
+      // Si existía una cuenta creada solo con contraseña sin verificación previa de correo,
+      // invalidamos ese password_hash no verificado al vincular Google (evita pre-account takeover).
+      const shouldInvalidateUnverifiedPassword =
+        !existing.google_id &&
+        existing.email_verified !== true &&
+        Boolean(String(existing.password_hash || '').trim());
 
-      if (needsGoogleId || needsFullName) {
+      if (needsGoogleId || needsFullName || needsEmailVerified || shouldInvalidateUnverifiedPassword) {
         const updated = await sql`
           UPDATE users
           SET
@@ -160,7 +167,12 @@ export default async function handler(req, res) {
             full_name = CASE
               WHEN TRIM(COALESCE(full_name, '')) = '' THEN ${fullName}
               ELSE full_name
-            END
+            END,
+            password_hash = CASE
+              WHEN ${shouldInvalidateUnverifiedPassword} THEN NULL
+              ELSE password_hash
+            END,
+            email_verified = TRUE
           WHERE id = ${existing.id}
           RETURNING id, email, role
         `;
@@ -173,8 +185,8 @@ export default async function handler(req, res) {
       const role = resolveRoleForEmail(email);
       try {
         const inserted = await sql`
-          INSERT INTO users (email, google_id, full_name, role)
-          VALUES (${email}, ${googleId}, ${fullName}, ${role})
+          INSERT INTO users (email, google_id, full_name, role, email_verified)
+          VALUES (${email}, ${googleId}, ${fullName}, ${role}, TRUE)
           RETURNING id, email, role
         `;
         user = inserted[0];

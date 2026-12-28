@@ -10,6 +10,18 @@ import {
   signSessionToken,
   verifyPassword,
 } from '../../_lib/auth.js';
+import {
+  checkPasswordLockout,
+  checkWindowRateLimit,
+  clearPasswordFailures,
+  getClientIp,
+  recordPasswordFailure,
+} from '../../_lib/rateLimit.js';
+
+const PASSWORD_MAX_FAILURES = 5;
+const PASSWORD_LOCK_SECONDS = 15 * 60; // 15 minutos
+const REGISTER_MAX_ATTEMPTS = 5;
+const REGISTER_WINDOW_SECONDS = 15 * 60;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -39,8 +51,22 @@ export default async function handler(req, res) {
 
     const sql = getDb();
     const desiredRole = resolveRoleForEmail(email);
+    const clientIp = getClientIp(req);
+    const lockoutKeys = [`pw:email:${email}`, `pw:ip_email:${clientIp}:${email}`];
 
     if (mode === 'register') {
+      const regRate = await checkWindowRateLimit({
+        key: `pw:reg:ip:${clientIp}`,
+        maxAttempts: REGISTER_MAX_ATTEMPTS,
+        windowSeconds: REGISTER_WINDOW_SECONDS,
+      });
+      if (!regRate.allowed) {
+        res.setHeader('Retry-After', String(regRate.retryAfterSeconds));
+        return sendJson(res, 429, {
+          error: 'Demasiados intentos de registro desde tu conexión. Espera 15 minutos e intenta de nuevo.',
+        });
+      }
+
       const existing = await sql`
         SELECT id, password_hash
         FROM users
@@ -58,9 +84,10 @@ export default async function handler(req, res) {
       }
 
       const passwordHash = hashPassword(password);
+      // Cuentas creadas por contraseña inician con email_verified = FALSE para prevenir pre-account takeover con Google OAuth
       const inserted = await sql`
-        INSERT INTO users (email, password_hash, role)
-        VALUES (${email}, ${passwordHash}, ${desiredRole})
+        INSERT INTO users (email, password_hash, role, email_verified)
+        VALUES (${email}, ${passwordHash}, ${desiredRole}, FALSE)
         RETURNING id, email, role
       `;
 
@@ -83,7 +110,17 @@ export default async function handler(req, res) {
       });
     }
 
-    // Modo login (siempre case-insensitive por LOWER(email))
+    // Modo login — verificar bloqueo por intentos fallidos (15 min tras 5 fallos)
+    const lockout = await checkPasswordLockout(lockoutKeys);
+    if (lockout.blocked) {
+      res.setHeader('Retry-After', String(lockout.retryAfterSeconds));
+      return sendJson(res, 429, {
+        error:
+          'Demasiados intentos fallidos. Espera 15 minutos antes de intentar nuevamente o ingresa con Google.',
+      });
+    }
+
+    // Buscar cuenta case-insensitive por LOWER(email)
     const rows = await sql`
       SELECT id, email, password_hash, role
       FROM users
@@ -92,6 +129,19 @@ export default async function handler(req, res) {
     `;
 
     if (!rows.length) {
+      const fail = await recordPasswordFailure({
+        keys: lockoutKeys,
+        maxFailures: PASSWORD_MAX_FAILURES,
+        windowSeconds: PASSWORD_LOCK_SECONDS,
+        blockSeconds: PASSWORD_LOCK_SECONDS,
+      });
+      if (fail.blocked) {
+        res.setHeader('Retry-After', String(fail.retryAfterSeconds));
+        return sendJson(res, 429, {
+          error:
+            'Demasiados intentos fallidos. Tu acceso por contraseña quedó bloqueado por 15 minutos.',
+        });
+      }
       return sendJson(res, 401, {
         error: 'Correo o contraseña incorrectos.',
       });
@@ -100,6 +150,12 @@ export default async function handler(req, res) {
     const user = rows[0];
     const storedHash = String(user.password_hash || '').trim();
     if (!storedHash) {
+      await recordPasswordFailure({
+        keys: lockoutKeys,
+        maxFailures: PASSWORD_MAX_FAILURES,
+        windowSeconds: PASSWORD_LOCK_SECONDS,
+        blockSeconds: PASSWORD_LOCK_SECONDS,
+      });
       return sendJson(res, 401, {
         error:
           'Esta cuenta fue creada con Google o enlace mágico. Ingresa con Google o pide un enlace a tu correo para entrar.',
@@ -108,10 +164,25 @@ export default async function handler(req, res) {
 
     const valid = verifyPassword(password, storedHash);
     if (!valid) {
+      const fail = await recordPasswordFailure({
+        keys: lockoutKeys,
+        maxFailures: PASSWORD_MAX_FAILURES,
+        windowSeconds: PASSWORD_LOCK_SECONDS,
+        blockSeconds: PASSWORD_LOCK_SECONDS,
+      });
+      if (fail.blocked) {
+        res.setHeader('Retry-After', String(fail.retryAfterSeconds));
+        return sendJson(res, 429, {
+          error:
+            'Demasiados intentos fallidos. Tu acceso por contraseña quedó bloqueado por 15 minutos.',
+        });
+      }
       return sendJson(res, 401, {
         error: 'Correo o contraseña incorrectos.',
       });
     }
+
+    await clearPasswordFailures(lockoutKeys);
 
     let finalRole = user.role;
     const normalizedStoredEmail = normalizeEmail(user.email);

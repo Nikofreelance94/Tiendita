@@ -110,7 +110,13 @@ function renderTable() {
 
     // Pedidos confirmados
     const tdOrders = document.createElement('td');
-    tdOrders.innerHTML = `<strong>${store.confirmed_orders_count}</strong><br><span class="field__hint">${formatCOP(store.confirmed_gmv_cop)}</span>`;
+    const ordersStrong = document.createElement('strong');
+    ordersStrong.textContent = String(store.confirmed_orders_count ?? 0);
+    const ordersBr = document.createElement('br');
+    const gmvSpan = document.createElement('span');
+    gmvSpan.className = 'field__hint';
+    gmvSpan.textContent = formatCOP(store.confirmed_gmv_cop);
+    tdOrders.append(ordersStrong, ordersBr, gmvSpan);
 
     // Estado
     const tdStatus = document.createElement('td');
@@ -209,7 +215,11 @@ async function loadSuperAdminData() {
     deniedEl.classList.add('hidden');
     dashboardEl.classList.remove('hidden');
   } catch (err) {
-    loadingEl.innerHTML = `<div class="alert alert--error">${err.message || 'Error al cargar Super-Admin.'}</div>`;
+    loadingEl.innerHTML = '';
+    const errBox = document.createElement('div');
+    errBox.className = 'alert alert--error';
+    errBox.textContent = err?.message || 'Error al cargar Super-Admin.';
+    loadingEl.appendChild(errBox);
   }
 }
 

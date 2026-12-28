@@ -1,35 +1,7 @@
 import { del } from '@vercel/blob';
 import { loadLocalEnv } from './env.js';
 import { getDb } from './db.js';
-import { isUuid } from './storeAccess.js';
-
-function isVercelBlobUrl(url) {
-  if (typeof url !== 'string' || !url.trim()) return false;
-  try {
-    const parsed = new URL(url.trim());
-    return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname.endsWith('.blob.vercel-storage.com')
-    );
-  } catch {
-    return false;
-  }
-}
-
-function resolveBlobAuth() {
-  loadLocalEnv();
-  const rwToken = process.env.BLOB_READ_WRITE_TOKEN;
-  if (rwToken && rwToken !== 'vercel_blob_rw_...' && !rwToken.includes('AQUI_TU_TOKEN')) {
-    return { token: rwToken };
-  }
-  if (process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID) {
-    return {
-      oidcToken: process.env.VERCEL_OIDC_TOKEN,
-      storeId: process.env.BLOB_STORE_ID,
-    };
-  }
-  return null;
-}
+import { isOwnedVercelBlobUrl, isUuid, resolveBlobAuth } from './storeAccess.js';
 
 /**
  * Elimina permanentemente una tienda limpiando todas sus imágenes en Vercel Blob
@@ -50,6 +22,7 @@ export async function deleteStoreCompletely(rawStoreId) {
     sql`
       SELECT
         id,
+        owner_id,
         name,
         slug,
         brand_theme->>'logo_url' AS logo_url,
@@ -87,7 +60,13 @@ export async function deleteStoreCompletely(rawStoreId) {
   ];
 
   const blobUrls = Array.from(
-    new Set(candidateUrls.filter((url) => isVercelBlobUrl(url)).map((u) => u.trim()))
+    new Set(
+      candidateUrls
+        .filter((url) =>
+          isOwnedVercelBlobUrl(url, { storeId: store.id, userId: store.owner_id })
+        )
+        .map((u) => u.trim())
+    )
   );
 
   // 2. Eliminar imágenes en Vercel Blob dentro de try/catch para no detener el borrado si falta alguna

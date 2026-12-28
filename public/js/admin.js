@@ -906,8 +906,8 @@ if (btnTestWebhook) {
     const active = getActiveStore();
     if (!active) return;
     const webhookUrl = editWebhookInput.value.trim();
-    if (!webhookUrl.startsWith('https://script.google.com/')) {
-      const msg = 'La URL debe empezar por https://script.google.com/';
+    if (!webhookUrl.startsWith('https://script.google.com/macros/s/')) {
+      const msg = 'La URL debe empezar por https://script.google.com/macros/s/';
       showWebhookStatus(msg, 'error');
       showToast(msg, 'error');
       editWebhookInput.focus();
@@ -1220,7 +1220,11 @@ async function bootstrap() {
     const initial = stores.find((s) => s.id === savedId) || stores[0];
     selectStore(initial.id);
   } catch (err) {
-    viewLoading.innerHTML = `<div class="alert alert--error">${err.message || 'Error al iniciar el panel.'}</div>`;
+    viewLoading.innerHTML = '';
+    const errBox = document.createElement('div');
+    errBox.className = 'alert alert--error';
+    errBox.textContent = err?.message || 'Error al iniciar el panel.';
+    viewLoading.appendChild(errBox);
   } finally {
     hideGlobalLoader();
   }

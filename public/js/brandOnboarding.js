@@ -358,6 +358,7 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
           body: JSON.stringify({
+            store_id: currentStore.id,
             dataUrl: pendingLogoDataUrl,
             folder: 'logos',
             filename: `${currentStore.slug || 'logo'}-logo.webp`,
@@ -494,7 +495,14 @@ export function createBrandStudio({ onStoreUpdated, onAiQuotaUpdated, showToast 
         for (const s of swatches) {
           const item = document.createElement('span');
           item.className = 'ai-swatch';
-          item.innerHTML = `<span class="ai-swatch__dot" style="background:${s.hex};"></span><span>${s.label} ${s.hex}</span>`;
+          const dot = document.createElement('span');
+          dot.className = 'ai-swatch__dot';
+          if (/^#[0-9A-Fa-f]{6}$/.test(String(s.hex || ''))) {
+            dot.style.background = s.hex;
+          }
+          const txt = document.createElement('span');
+          txt.textContent = `${s.label} ${s.hex}`;
+          item.append(dot, txt);
           aiBrandSwatchesEl.appendChild(item);
         }
         const archTag = document.createElement('span');

@@ -529,6 +529,16 @@
   gap: 14px;
 }
 
+.turnstile-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+.turnstile-slot:empty {
+  display: none;
+}
+
 .mode-switch {
   display: flex;
   align-items: center;

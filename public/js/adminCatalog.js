@@ -40,12 +40,13 @@ export function calculateComboRealStock(combo, productsById) {
   return { realStock, byProducts, packageLimit, totalProductUnits };
 }
 
-async function uploadWebpToBlob({ dataUrl, folder, filename, oldUrl }) {
+async function uploadWebpToBlob({ storeId, dataUrl, folder, filename, oldUrl }) {
   const res = await fetch('/api/upload', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     body: JSON.stringify({
+      store_id: storeId,
       dataUrl,
       folder,
       filename,
@@ -793,6 +794,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       if (prodProcessedDataUrl) {
         btnSaveProduct.textContent = 'Guardando foto...';
         finalImageUrl = await uploadWebpToBlob({
+          storeId: currentStore.id,
           dataUrl: prodProcessedDataUrl,
           folder: 'products',
           filename: `${name.slice(0, 24)}.webp`,
@@ -968,8 +970,9 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
 
       if (combo.fixed_items_text) {
         const fixedP = document.createElement('div');
-        fixedP.innerHTML = `<strong>Incluye:</strong> `;
-        fixedP.append(document.createTextNode(combo.fixed_items_text));
+        const fixedStrong = document.createElement('strong');
+        fixedStrong.textContent = 'Incluye:';
+        fixedP.append(fixedStrong, document.createTextNode(` ${combo.fixed_items_text}`));
         metaBox.appendChild(fixedP);
       }
 
@@ -1340,6 +1343,7 @@ export function createCatalogManager({ showToast, onProductsCountChanged } = {})
       if (comboProcessedDataUrl) {
         btnSaveCombo.textContent = 'Guardando foto...';
         finalImageUrl = await uploadWebpToBlob({
+          storeId: currentStore.id,
           dataUrl: comboProcessedDataUrl,
           folder: 'combos',
           filename: `${name.slice(0, 24)}.webp`,

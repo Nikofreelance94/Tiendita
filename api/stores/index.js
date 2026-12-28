@@ -1,8 +1,9 @@
 import { getDb } from '../_lib/db.js';
-import { getSession, readJsonBody, sendJson } from '../_lib/auth.js';
+import { getSession, readJsonBody, sendJson, verifyCsrfOrigin } from '../_lib/auth.js';
 import { validateSlug } from '../_lib/reservedSlugs.js';
 import { deleteBlobIfManaged, getQueryParam, isUuid } from '../_lib/storeAccess.js';
 import { deleteStoreCompletely } from '../_lib/deleteStore.js';
+import { validateGoogleSheetsWebhookUrl } from '../_lib/webhookSecurity.js';
 
 const VALID_ARCHETYPES = new Set(['artesanal', 'minimal', 'vibrante', 'pastel']);
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -107,6 +108,10 @@ function sanitizeBrandTheme(raw, fallback = DEFAULT_THEME) {
 
 export default async function handler(req, res) {
   try {
+    if (req.method !== 'GET' && !verifyCsrfOrigin(req, res)) {
+      return;
+    }
+
     const session = await getSession(req);
     if (!session) {
       return sendJson(res, 401, { error: 'Debes iniciar sesión para administrar tus tiendas.' });
@@ -237,8 +242,8 @@ export default async function handler(req, res) {
       const body = await readJsonBody(req);
       const storeId = String(body.id || '').trim();
 
-      if (!storeId) {
-        return sendJson(res, 400, { error: 'Falta el identificador de la tienda (id).' });
+      if (!isUuid(storeId)) {
+        return sendJson(res, 400, { error: 'Identificador de tienda (id) inválido.' });
       }
 
       const found = await sql`
@@ -333,17 +338,11 @@ export default async function handler(req, res) {
       }
 
       if (body.webhook_url !== undefined) {
-        const rawHook = String(body.webhook_url || '').trim();
-        if (rawHook === '') {
-          nextWebhookUrl = '';
-        } else if (!rawHook.startsWith('https://script.google.com/')) {
-          return sendJson(res, 400, {
-            error:
-              'La URL del webhook debe comenzar por https://script.google.com/ (Google Apps Script).',
-          });
-        } else {
-          nextWebhookUrl = rawHook.slice(0, 400);
+        const hookCheck = validateGoogleSheetsWebhookUrl(body.webhook_url);
+        if (!hookCheck.valid) {
+          return sendJson(res, 400, { error: hookCheck.error });
         }
+        nextWebhookUrl = hookCheck.url;
       }
 
       if (typeof body.is_active === 'boolean') {
@@ -383,7 +382,18 @@ export default async function handler(req, res) {
       `;
 
       if (current.canva_bg_url && current.canva_bg_url !== nextCanvaBgUrl) {
-        await deleteBlobIfManaged(current.canva_bg_url);
+        await deleteBlobIfManaged(current.canva_bg_url, {
+          storeId: current.id,
+          userId: session.userId,
+        });
+      }
+
+      const prevLogoUrl = current.brand_theme?.logo_url || '';
+      if (prevLogoUrl && prevLogoUrl !== nextTheme.logo_url) {
+        await deleteBlobIfManaged(prevLogoUrl, {
+          storeId: current.id,
+          userId: session.userId,
+        });
       }
 
       return sendJson(res, 200, { store: updated[0] });

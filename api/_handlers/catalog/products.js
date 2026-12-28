@@ -296,9 +296,12 @@ export default async function handler(req, res) {
           created_at
       `;
 
-      // Si se borró o reemplazó la foto sin usar oldUrl en /api/upload, limpiamos el blob previo
+      // Si se borró o reemplazó la foto sin usar oldUrl en /api/upload, limpiamos el blob previo de esta tienda
       if (current.image_url && current.image_url !== nextImageUrl) {
-        await deleteBlobIfManaged(current.image_url);
+        await deleteBlobIfManaged(current.image_url, {
+          storeId: ctx.store.id,
+          userId: ctx.session.userId,
+        });
       }
 
       const activeCount = await getActiveProductCount(ctx.sql, ctx.store.id);
@@ -410,7 +413,10 @@ export default async function handler(req, res) {
         return sendJson(res, 404, { error: 'Producto no encontrado.' });
       }
 
-      const deletedBlob = await deleteBlobIfManaged(deleted[0].image_url);
+      const deletedBlob = await deleteBlobIfManaged(deleted[0].image_url, {
+        storeId: ctx.store.id,
+        userId: ctx.session.userId,
+      });
       const activeCount = await getActiveProductCount(ctx.sql, ctx.store.id);
 
       return sendJson(res, 200, {

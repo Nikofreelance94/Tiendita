@@ -838,7 +838,13 @@ function renderComboSheetState() {
 
   if (comboDiscountLine) {
     if (isDynamic && breakdown.discountPct > 0 && totalPicked > 0 && breakdown.discountCop > 0) {
-      comboDiscountLine.innerHTML = `<span class="price-strike">${formatCOP(breakdown.grossSubtotal)}</span><span>Descuento ${breakdown.discountPct}%: −${formatCOP(breakdown.discountCop)}</span>`;
+      comboDiscountLine.innerHTML = '';
+      const strikeSpan = document.createElement('span');
+      strikeSpan.className = 'price-strike';
+      strikeSpan.textContent = formatCOP(breakdown.grossSubtotal);
+      const discSpan = document.createElement('span');
+      discSpan.textContent = `Descuento ${breakdown.discountPct}%: −${formatCOP(breakdown.discountCop)}`;
+      comboDiscountLine.append(strikeSpan, discSpan);
       comboDiscountLine.classList.remove('hidden');
     } else {
       comboDiscountLine.textContent = '';

@@ -3,14 +3,12 @@ import { getDb } from './_lib/db.js';
 import { readJsonBody, sendJson } from './_lib/auth.js';
 import { normalizeSlug } from './_lib/reservedSlugs.js';
 import { isUuid } from './_lib/storeAccess.js';
+import { checkWindowRateLimit, getClientIp } from './_lib/rateLimit.js';
+import { verifyTurnstileToken } from './_lib/turnstile.js';
 
-// Rate limit en memoria por IP: máx 10 pedidos cada 10 minutos
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+// Rate limit persistente en Neon por IP: máx 10 pedidos cada 10 minutos
+const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
 const RATE_LIMIT_MAX_REQUESTS = 10;
-const ipHits = new Map();
-
-// Clave secreta de prueba oficial de Cloudflare Turnstile (solo desarrollo en localhost)
-const CLOUDFLARE_DEV_TEST_SECRET_KEY = '1x0000000000000000000000000000000AA';
 
 const copFormatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
@@ -19,106 +17,6 @@ const copFormatter = new Intl.NumberFormat('es-CO', {
 
 function formatCOP(amount) {
   return `$${copFormatter.format(Math.max(0, Math.round(Number(amount) || 0)))}`;
-}
-
-function getClientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim();
-  }
-  const realIp = req.headers['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
-  }
-  return req.socket?.remoteAddress || 'unknown';
-}
-
-function checkRateLimit(ip) {
-  const now = Date.now();
-  const windowStart = now - RATE_LIMIT_WINDOW_MS;
-
-  // Limpieza preventiva si el mapa crece demasiado
-  if (ipHits.size > 2000) {
-    for (const [key, timestamps] of ipHits.entries()) {
-      const fresh = timestamps.filter((t) => t > windowStart);
-      if (fresh.length === 0) ipHits.delete(key);
-      else ipHits.set(key, fresh);
-    }
-  }
-
-  const prev = (ipHits.get(ip) || []).filter((t) => t > windowStart);
-  if (prev.length >= RATE_LIMIT_MAX_REQUESTS) {
-    ipHits.set(ip, prev);
-    return { allowed: false, remaining: 0 };
-  }
-
-  prev.push(now);
-  ipHits.set(ip, prev);
-  return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - prev.length };
-}
-
-function resolveTurnstileSecretKey() {
-  const configured = String(process.env.TURNSTILE_SECRET_KEY || '').trim();
-  const isPlaceholder = !configured || configured === '0x4...';
-  if (!isPlaceholder) return configured;
-
-  const isLocalDev =
-    process.env.VERCEL_ENV !== 'production' &&
-    process.env.VERCEL_ENV !== 'preview' &&
-    (process.env.APP_URL || 'http://localhost:3000').startsWith('http://localhost');
-
-  return isLocalDev ? CLOUDFLARE_DEV_TEST_SECRET_KEY : '';
-}
-
-async function verifyTurnstileToken(token, remoteIp) {
-  const secret = resolveTurnstileSecretKey();
-  if (!secret) {
-    return {
-      ok: false,
-      status: 500,
-      error: 'TURNSTILE_SECRET_KEY no está configurada en el servidor.',
-    };
-  }
-
-  if (!token || typeof token !== 'string' || token.trim().length < 5) {
-    return {
-      ok: false,
-      status: 400,
-      error: 'Verificación de seguridad incompleta. Espera un segundo e intenta de nuevo.',
-    };
-  }
-
-  const form = new URLSearchParams();
-  form.set('secret', secret);
-  form.set('response', token.trim());
-  if (remoteIp && remoteIp !== 'unknown') {
-    form.set('remoteip', remoteIp);
-  }
-
-  const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: form.toString(),
-  });
-
-  if (!verifyRes.ok) {
-    return {
-      ok: false,
-      status: 502,
-      error: 'No pudimos contactar al servicio de verificación. Intenta de nuevo.',
-    };
-  }
-
-  const verifyData = await verifyRes.json();
-  if (!verifyData?.success) {
-    return {
-      ok: false,
-      status: 403,
-      error: 'La verificación de seguridad expiró o falló. Intenta nuevamente.',
-    };
-  }
-
-  return { ok: true };
 }
 
 function buildWhatsAppMessage({ storeName, orderCode, customerName, paymentMethod, lines, totalCop }) {
@@ -178,10 +76,15 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Rate Limit en memoria por IP (máx 10 pedidos cada 10 minutos)
+    // 2. Rate Limit persistente en Neon por IP (máx 10 pedidos cada 10 minutos)
     const clientIp = getClientIp(req);
-    const rate = checkRateLimit(clientIp);
+    const rate = await checkWindowRateLimit({
+      key: `order:ip:${clientIp}`,
+      maxAttempts: RATE_LIMIT_MAX_REQUESTS,
+      windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+    });
     if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
       return sendJson(res, 429, {
         error: 'Has enviado muchos pedidos en pocos minutos. Espera unos minutos e intenta de nuevo.',
       });

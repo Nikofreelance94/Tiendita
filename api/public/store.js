@@ -2,24 +2,18 @@ import { loadLocalEnv } from '../_lib/env.js';
 import { getDb } from '../_lib/db.js';
 import { sendJson } from '../_lib/auth.js';
 import { normalizeSlug } from '../_lib/reservedSlugs.js';
+import { resolvePublicTurnstileSiteKey } from '../_lib/turnstile.js';
 
-// Clave pública de prueba oficial de Cloudflare Turnstile (solo para desarrollo en localhost)
-const CLOUDFLARE_DEV_TEST_SITE_KEY = '1x00000000000000000000AA';
-
-function resolvePublicTurnstileSiteKey() {
-  const configured = String(process.env.TURNSTILE_SITE_KEY || '').trim();
-  const isPlaceholder = !configured || configured === '0x4...';
-
-  if (!isPlaceholder) {
-    return configured;
-  }
-
-  const isLocalDev =
-    process.env.VERCEL_ENV !== 'production' &&
-    process.env.VERCEL_ENV !== 'preview' &&
-    (process.env.APP_URL || 'http://localhost:3000').startsWith('http://localhost');
-
-  return isLocalDev ? CLOUDFLARE_DEV_TEST_SITE_KEY : '';
+function pickPublicBrandTheme(rawTheme) {
+  const src = rawTheme && typeof rawTheme === 'object' ? rawTheme : {};
+  const nested = src.colors && typeof src.colors === 'object' ? src.colors : {};
+  return {
+    archetype: typeof src.archetype === 'string' ? src.archetype : 'artesanal',
+    primary: typeof src.primary === 'string' ? src.primary : nested.primary || '#4A2C5A',
+    secondary: typeof src.secondary === 'string' ? src.secondary : nested.secondary || '#F8F3EC',
+    accent: typeof src.accent === 'string' ? src.accent : nested.accent || '#D96B43',
+    logo_url: typeof src.logo_url === 'string' ? src.logo_url : typeof src.logoUrl === 'string' ? src.logoUrl : '',
+  };
 }
 
 export default async function handler(req, res) {
@@ -152,7 +146,7 @@ export default async function handler(req, res) {
         payment_methods: Array.isArray(storeRow.payment_methods)
           ? storeRow.payment_methods
           : ['Nequi', 'Daviplata', 'Efectivo'],
-        brand_theme: storeRow.brand_theme || {},
+        brand_theme: pickPublicBrandTheme(storeRow.brand_theme),
       },
       sections,
       products,

@@ -264,6 +264,7 @@ export function createGraphicsStudio({ showToast, onStoreUpdated, onAiQuotaUpdat
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify({
+          store_id: currentStore.id,
           dataUrl: compressed.dataUrl,
           folder: 'banners',
           filename: `${currentStore.slug || 'tienda'}-canva-bg.webp`,

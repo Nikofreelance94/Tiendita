@@ -82,7 +82,11 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
   const btnExportCsvSummary = document.getElementById('btn-export-csv-summary');
 
   function csvCell(val) {
-    const s = String(val ?? '');
+    let s = String(val ?? '');
+    // Protección contra CSV Formula Injection (Excel / Google Sheets)
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
     if (/[",\n\r]/.test(s)) {
       return `"${s.replace(/"/g, '""')}"`;
     }
@@ -272,7 +276,11 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
       for (const row of byPayment) {
         const pill = document.createElement('div');
         pill.className = 'payment-stat';
-        pill.innerHTML = `<span>${escapeHtml(row.payment_method)} (${row.orders_count})</span><strong>${formatCOP(row.total_cop)}</strong>`;
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = `${row.payment_method} (${row.orders_count})`;
+        const totalStrong = document.createElement('strong');
+        totalStrong.textContent = formatCOP(row.total_cop);
+        pill.append(labelSpan, totalStrong);
         kpiPaymentsWrap.appendChild(pill);
       }
     }
@@ -374,7 +382,12 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
       meta.className = 'order-meta';
 
       const metaLeft = document.createElement('div');
-      metaLeft.innerHTML = `<strong>${escapeHtml(order.customer_name)}</strong> · <span class="mini-tag">${escapeHtml(order.payment_method)}</span>`;
+      const custStrong = document.createElement('strong');
+      custStrong.textContent = order.customer_name || '';
+      const pmTag = document.createElement('span');
+      pmTag.className = 'mini-tag';
+      pmTag.textContent = order.payment_method || '';
+      metaLeft.append(custStrong, document.createTextNode(' · '), pmTag);
 
       const totalEl = document.createElement('span');
       totalEl.className = 'order-total';
@@ -590,7 +603,11 @@ export function createOrdersManager({ showToast, onInventoryChanged, onGoToCatal
       renderKpis(data.kpis, data.range);
       renderOrders(data.orders || []);
     } catch (err) {
-      ordersListEl.innerHTML = `<div class="alert alert--error">${escapeHtml(err.message)}</div>`;
+      ordersListEl.innerHTML = '';
+      const errBox = document.createElement('div');
+      errBox.className = 'alert alert--error';
+      errBox.textContent = err?.message || 'No se pudieron cargar los pedidos.';
+      ordersListEl.appendChild(errBox);
     } finally {
       hideGlobalLoader();
     }

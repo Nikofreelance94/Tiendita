@@ -40,6 +40,149 @@ const URL_ERROR_MESSAGES = {
 
 const magicEmailInput = document.getElementById('magic-email');
 const magicSubmitBtn = document.getElementById('magic-submit');
+const loginTurnstileContainer = document.getElementById('login-turnstile-container');
+
+let loginTurnstileSiteKey = '';
+let loginTurnstileWidgetId = null;
+let loginTurnstileToken = '';
+let loginTurnstileResolver = null;
+let loginTurnstileInitPromise = null;
+
+function loadLoginTurnstileScript() {
+  if (window.turnstile) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-turnstile="1"]');
+    if (existing) {
+      if (window.turnstile) {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('No cargó Turnstile')), {
+        once: true,
+      });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.dataset.turnstile = '1';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('No se pudo cargar Cloudflare Turnstile.'));
+    document.head.appendChild(script);
+  });
+}
+
+function resetLoginTurnstile() {
+  loginTurnstileToken = '';
+  if (window.turnstile && loginTurnstileWidgetId !== null) {
+    try {
+      window.turnstile.reset(loginTurnstileWidgetId);
+    } catch {
+      // Ignorar
+    }
+  }
+}
+
+async function ensureLoginTurnstileWidget() {
+  if (!loginTurnstileSiteKey || !loginTurnstileContainer) return;
+  if (loginTurnstileWidgetId !== null) return;
+  if (loginTurnstileInitPromise) return loginTurnstileInitPromise;
+
+  loginTurnstileInitPromise = (async () => {
+    await loadLoginTurnstileScript();
+    if (!window.turnstile || loginTurnstileWidgetId !== null) return;
+
+    loginTurnstileWidgetId = window.turnstile.render(loginTurnstileContainer, {
+      sitekey: loginTurnstileSiteKey,
+      execution: 'render',
+      appearance: 'interaction-only',
+      retry: 'auto',
+      'retry-interval': 1500,
+      callback(token) {
+        loginTurnstileToken = token || '';
+        if (loginTurnstileResolver && loginTurnstileToken) {
+          const resolve = loginTurnstileResolver;
+          loginTurnstileResolver = null;
+          resolve(loginTurnstileToken);
+        }
+      },
+      'expired-callback'() {
+        loginTurnstileToken = '';
+        resetLoginTurnstile();
+      },
+      'error-callback'() {
+        loginTurnstileToken = '';
+      },
+    });
+  })().finally(() => {
+    loginTurnstileInitPromise = null;
+  });
+
+  return loginTurnstileInitPromise;
+}
+
+async function obtainLoginTurnstileToken(timeoutMs = 8000) {
+  if (!loginTurnstileSiteKey) return '';
+  if (loginTurnstileToken) return loginTurnstileToken;
+
+  try {
+    await ensureLoginTurnstileWidget();
+  } catch {
+    return '';
+  }
+
+  if (loginTurnstileToken) return loginTurnstileToken;
+  if (!window.turnstile || loginTurnstileWidgetId === null) return '';
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (loginTurnstileResolver) {
+        loginTurnstileResolver = null;
+        resolve('');
+      }
+    }, timeoutMs);
+
+    loginTurnstileResolver = (tok) => {
+      clearTimeout(timer);
+      resolve(tok);
+    };
+
+    try {
+      if (typeof window.turnstile.getResponse === 'function') {
+        const existingResp = window.turnstile.getResponse(loginTurnstileWidgetId);
+        if (existingResp) {
+          loginTurnstileToken = existingResp;
+          clearTimeout(timer);
+          loginTurnstileResolver = null;
+          resolve(existingResp);
+          return;
+        }
+      }
+      if (typeof window.turnstile.execute === 'function') {
+        window.turnstile.execute(loginTurnstileWidgetId);
+      }
+    } catch {
+      resetLoginTurnstile();
+    }
+  });
+}
+
+// Pre-cargar clave pública de Turnstile para el formulario de Enlace Mágico
+(async () => {
+  try {
+    const res = await fetch('/api/auth/config', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const data = await res.json();
+    loginTurnstileSiteKey = String(data?.turnstile_site_key || '').trim();
+    if (loginTurnstileSiteKey) {
+      ensureLoginTurnstileWidget().catch(() => {});
+    }
+  } catch {
+    // Silencioso
+  }
+})();
 
 const pwEmailInput = document.getElementById('pw-email');
 const pwPasswordInput = document.getElementById('pw-password');
@@ -205,15 +348,32 @@ panelMagic.addEventListener('submit', async (event) => {
 
   magicSubmitBtn.disabled = true;
   const originalLabel = magicSubmitBtn.textContent;
-  magicSubmitBtn.textContent = 'Enviando enlace...';
+  magicSubmitBtn.textContent = 'Verificando seguridad...';
 
   try {
+    let turnstileToken = '';
+    if (loginTurnstileSiteKey) {
+      turnstileToken = await obtainLoginTurnstileToken(8000);
+      if (!turnstileToken) {
+        resetLoginTurnstile();
+        showFeedback(
+          'No pudimos completar la verificación de seguridad. Intenta de nuevo en un segundo.',
+          'error'
+        );
+        return;
+      }
+    }
+
+    magicSubmitBtn.textContent = 'Enviando enlace...';
+
     const res = await fetch('/api/auth/magic-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      credentials: 'same-origin',
+      body: JSON.stringify({ email, turnstile_token: turnstileToken }),
     });
     const data = await res.json();
+    resetLoginTurnstile();
 
     if (!res.ok) {
       showFeedback(data.error || 'No pudimos enviar el enlace.', 'error');
@@ -225,6 +385,7 @@ panelMagic.addEventListener('submit', async (event) => {
     showFeedback(successMsg, 'success');
     showSuccessFeedback('¡Revisa tu correo!', successMsg, 3200);
   } catch {
+    resetLoginTurnstile();
     showFeedback('Error de conexión con el servidor. Intenta de nuevo.', 'error');
   } finally {
     magicSubmitBtn.disabled = false;
